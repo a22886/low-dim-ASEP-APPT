@@ -1,0 +1,262 @@
+PASS task tilts
+PASS extra conditional bound (3067, 19)
+PASS (0, 375, 1202, None, 2220, 420) 16051 boxes, depth 20
+PASS (90, 210, 1150, 160, 2400, 420) 10187 boxes, depth 24
+PASS (100, 300, 1160, 180, 2240, 420) 13715 boxes, depth 25
+PASS (150, 375, 1144, 221, 2150, 380) 16467 boxes, depth 26
+PASS (210, 375, 1300, 190, 2080, 380) 10577 boxes, depth 21
+PASS task norm368
+norm368 115 squares 38640 matrices
+PASS task norm402
+norm402 63 squares 21168 matrices
+PASS task adaptive
+adaptive rank 1 164 squares
+adaptive rank 2 164 squares
+adaptive rank 3 164 squares
+adaptive rank 4 164 squares
+adaptive rank 5 164 squares
+adaptive rank 6 164 squares
+adaptive rank 7 164 squares
+adaptive rank 8 164 squares
+adaptive 703580 matrices
+PASS task double
+PASS (6, 7) 11 3
+PASS (1, 6, 7) 11 3
+PASS (2, 6, 7) 267 10
+PASS (3, 6, 7) 455 12
+PASS (4, 6, 7) 263 12
+PASS (5, 6, 7) 37 6
+PASS (1, 2, 6, 7) 281 12
+PASS (1, 3, 6, 7) 401 12
+PASS (1, 4, 6, 7) 247 11
+PASS (1, 5, 6, 7) 37 6
+PASS (2, 3, 6, 7) 419 12
+PASS (2, 4, 6, 7) 861 13
+PASS (2, 5, 6, 7) 331 13
+PASS (3, 4, 6, 7) 617 13
+PASS (3, 5, 6, 7) 725 13
+PASS (4, 5, 6, 7) 301 12
+PASS (1, 2, 3, 6, 7) 413 12
+PASS (1, 2, 4, 6, 7) 849 13
+PASS (1, 2, 5, 6, 7) 329 13
+PASS (1, 3, 4, 6, 7) 547 12
+PASS (1, 3, 5, 6, 7) 617 12
+PASS (1, 4, 5, 6, 7) 281 11
+PASS (2, 3, 4, 6, 7) 581 12
+PASS (2, 3, 5, 6, 7) 585 12
+PASS (2, 4, 5, 6, 7) 1219 16
+PASS (3, 4, 5, 6, 7) 699 13
+PASS (6, 8) 51 11
+PASS (1, 6, 8) 57 11
+PASS (2, 6, 8) 195 11
+PASS (3, 6, 8) 817 18
+PASS (4, 6, 8) 2823 21
+PASS (5, 6, 8) 1341 15
+PASS (1, 2, 6, 8) 233 11
+PASS (1, 3, 6, 8) 749 15
+PASS (1, 4, 6, 8) 1439 16
+PASS (1, 5, 6, 8) 507 11
+PASS (2, 3, 6, 8) 595 15
+PASS (2, 4, 6, 8) 1047 16
+PASS (2, 5, 6, 8) 473 12
+PASS (3, 4, 6, 8) 1793 19
+PASS (3, 5, 6, 8) 1975 19
+PASS (4, 5, 6, 8) 7315 21
+PASS (1, 2, 3, 6, 8) 739 15
+PASS (1, 2, 4, 6, 8) 1265 16
+PASS (1, 2, 5, 6, 8) 663 12
+PASS (1, 3, 4, 6, 8) 1647 16
+PASS (1, 3, 5, 6, 8) 1665 17
+PASS (1, 4, 5, 6, 8) 2675 17
+PASS (2, 3, 4, 6, 8) 1051 16
+PASS (2, 3, 5, 6, 8) 1435 17
+PASS (2, 4, 5, 6, 8) 1683 18
+PASS (3, 4, 5, 6, 8) 2061 19
+PASS (6, 7, 8) 119 12
+PASS (2, 6, 7, 8) 631 12
+PASS (3, 6, 7, 8) 3343 18
+PASS (4, 6, 7, 8) 8725 21
+PASS (5, 6, 7, 8) 3243 16
+PASS (2, 3, 6, 7, 8) 3245 18
+PASS (2, 4, 6, 7, 8) 5823 19
+PASS (2, 5, 6, 7, 8) 2681 15
+PASS (3, 4, 6, 7, 8) 10189 21
+PASS (3, 5, 6, 7, 8) 13531 21
+PASS (4, 5, 6, 7, 8) 31853 22
+PASS 63 profiles 131061 boxes
+PASS task outer
+outer rank 1 86 squares
+outer rank 2 86 squares
+outer rank 3 86 squares
+outer rank 4 86 squares
+outer rank 5 86 squares
+outer rank 6 86 squares
+outer rank 7 86 squares
+outer rank 8 86 squares
+outer 624704 matrices
+PASS task ext1
+ext1 rank 1 91 squares
+ext1 rank 2 91 squares
+ext1 rank 3 91 squares
+ext1 rank 4 91 squares
+ext1 rank 5 91 squares
+ext1 rank 6 91 squares
+ext1 rank 7 91 squares
+ext1 rank 8 91 squares
+ext1 661024 matrices
+PASS task ext3
+ext3 rank 1 66 squares
+ext3 rank 2 66 squares
+ext3 rank 3 66 squares
+ext3 rank 4 66 squares
+ext3 rank 5 66 squares
+ext3 rank 6 66 squares
+ext3 rank 7 66 squares
+ext3 rank 8 66 squares
+ext3 479424 matrices
+PASS task six
+six rank 1 62 squares
+six rank 2 37 squares
+six rank 3 19 squares
+six rank 4 36 squares
+six rank 5 42 squares
+six rank 6 53 squares
+six 141488 matrices
+PASS task eight
+eight rank 1 27 squares
+eight rank 2 27 squares
+eight rank 3 27 squares
+eight rank 4 27 squares
+eight rank 5 27 squares
+eight rank 6 27 squares
+eight rank 7 27 squares
+eight rank 8 27 squares
+eight 115776 matrices
+PASS task ext2
+ext2 rank 1 85 squares
+ext2 rank 2 85 squares
+ext2 rank 3 85 squares
+ext2 rank 4 85 squares
+ext2 rank 5 85 squares
+ext2 rank 6 85 squares
+ext2 rank 7 85 squares
+ext2 rank 8 85 squares
+ext2 365320 matrices
+PASS task conditional
+380 715 210 4450 6675 26
+337 715 240 4540 2971 20
+345 715 285 4200 6587 23
+320 715 340 4200 3143 20
+340 715 300 4130 7665 29
+350 715 315 4080 6863 23
+335 715 330 4140 4209 21
+330 715 350 4100 4001 21
+300 715 360 4220 2687 20
+300 715 320 4400 2243 20
+380 715 260 4330 4887 23
+375 715 275 4280 4707 23
+300 715 270 4800 1321 17
+290 715 260 4800 1497 18
+270 715 270 4900 1243 18
+265 715 250 4980 1357 21
+285 715 210 5200 1149 18
+260 715 185 5900 611 15
+248 715 205 5600 857 18
+250 715 260 5000 1367 23
+258 715 280 4850 1369 20
+250 715 290 4800 1519 23
+260 715 240 5200 1011 18
+500 675 250 4100 6223 25
+500 650 250 4000 5559 20
+475 620 250 3990 3255 16
+500 600 250 3950 2687 15
+500 590 250 3850 3897 16
+500 720 290 4150 11491 28
+500 688 290 3950 12691 25
+500 665 270 3970 6483 20
+500 702 310 3940 15573 30
+500 695 325 3860 11727 25
+PASS 33 conditional bounds
+PASS task variance
+PASS variance 19 19 nonzero vertices
+PASS task constants
+PASS Section 8 scalar checks
+PASS elementary constants
+PASS task first_six
+PASS 69 3393 64
+PASS task cases
+PASS 185 labels Counter({'D': 94, 'S': 91}) 13 additional test-6 calls
+PASS task strip
+strip rank 1 26 squares
+strip rank 2 26 squares
+strip rank 3 26 squares
+strip rank 4 26 squares
+strip rank 5 26 squares
+strip rank 6 26 squares
+strip rank 7 26 squares
+strip rank 8 26 squares
+strip 111488 matrices
+PASS task single
+PASS 18 7 55 15
+PASS 28 7 145 13
+PASS 38 7 23 6
+PASS 48 7 89 12
+PASS 58 7 1617 28
+PASS 68 7 191 21
+PASS 68 6 43 14
+PASS 78 7 43 15
+PASS 128 7 1295 18
+PASS 138 7 161 13
+PASS 148 7 137 13
+PASS 158 7 99 13
+PASS 168 7 1 0
+PASS 168 6 213 15
+PASS 238 7 37 9
+PASS 248 7 61 11
+PASS 258 7 95 13
+PASS 268 7 127 13
+PASS 268 6 283 16
+PASS 278 7 237 15
+PASS 348 7 55 11
+PASS 358 7 89 13
+PASS 368 7 201 13
+PASS 368 6 267 17
+PASS 378 7 219 16
+PASS 458 7 373 19
+PASS 468 7 657 17
+PASS 468 6 875 21
+PASS 478 7 395 16
+PASS 568 7 1887 18
+PASS 568 6 2149 21
+PASS 578 7 1109 18
+PASS 678 7 1 0
+PASS 678 6 359 15
+PASS 17 7 165 25
+PASS 27 7 4177 39
+PASS 37 7 8023 41
+PASS 47 7 10483 38
+PASS 57 7 12909 36
+PASS 67 7 2621 29
+PASS 67 6 15 6
+PASS 127 7 3209 39
+PASS 137 7 1081 25
+PASS 147 7 931 24
+PASS 157 7 529 21
+PASS 167 7 1 0
+PASS 167 6 29 8
+PASS 237 7 10283 41
+PASS 247 7 9093 40
+PASS 257 7 5059 38
+PASS 267 7 4387 29
+PASS 267 6 729 20
+PASS 347 7 23773 46
+PASS 357 7 20171 38
+PASS 367 7 19183 29
+PASS 367 6 831 23
+PASS 457 7 29091 38
+PASS 467 7 41645 29
+PASS 467 6 1961 24
+PASS 567 7 52709 35
+PASS 567 6 449 23
+PASS 61 single tests 277125 boxes
+PASS 18 tasks 3262612 matrices all sections

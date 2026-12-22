@@ -1,0 +1,3428 @@
+% Standalone LaTeX source. The mathematical checks use verify.py and checks/.
+% The section and equation numbers are used by the accompanying scripts.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,top=24mm,bottom=24mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{18324A}
+\definecolor{accent}{HTML}{006760}
+\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+  pdftitle={Absolute PPT and absolute separability for two qutrits}}
+\title{Absolute PPT and Absolute Separability\\for Two Qutrits}
+\author{}
+\date{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}Absolute PPT and absolute separability}
+\fancyhead[R]{\small\sffamily\color{accent}Two qutrits}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\jot}{4pt}
+\raggedbottom
+\newtheoremstyle{result}{8pt}{4pt}{\normalfont}{}%
+  {\color{ink}\bfseries}{.}{.5em}{}
+\theoremstyle{result}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\allowdisplaybreaks[1]
+\newcommand{\step}[1]{\par\smallskip\noindent\textit{#1.}\enspace}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\hs}[1]{\lVert #1\rVert_2}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ind}{\mathbf 1}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\adj}{adj}
+\DeclareMathOperator{\lcm}{lcm}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that every absolutely positive-partial-transpose state on
+\(\C^3\otimes\C^3\) is absolutely separable. The proof reduces a
+hypothetical counterexample to a trace-one block-positive witness in
+spectral contact with an ordered state spectrum. Absolute positivity
+under partial transpose imposes two families of spectral inequalities
+on that witness. We combine these inequalities with moment bounds and
+finite interval certificates to exclude every possible pattern of
+positive gaps in the state spectrum. The accompanying Python programs
+recompute the rational and integer bounds used in the finite checks.
+Consequently, on two qutrits the absolutely PPT and absolutely
+separable states coincide.
+\end{abstract}
+
+\section*{Introduction}
+
+Separability and positivity under partial transpose are equivalent for
+states on \(\C^2\otimes\C^2\) and \(\C^2\otimes\C^3\)
+\cite{HHH}. Requiring positivity under partial transpose after every
+global unitary conjugation gives a stronger spectral condition. The
+equivalence between absolute PPT and absolute separability is known for
+systems with a two-dimensional factor \cite{Johnston2013}. We settle the
+first nontrivial equal-dimension case beyond that setting.
+
+Our main result is that every absolutely PPT state on
+\(\C^3\otimes\C^3\) is absolutely separable. Equivalently, a state on
+two qutrits is absolutely PPT if and only if it is absolutely separable.
+
+The main difficulty is to rule out a state and an entanglement witness
+that meet at zero trace pairing while the state is absolutely PPT.
+The spectral reduction produces such a pair with additional marginal
+constraints. The APPT conditions then bound partial sums of the
+witness spectrum. We compare fourth moments of the witness and its
+partial transpose, using analytic estimates where possible and
+outward-rounded interval calculations for the finite remaining cases.
+The proof ends with an explicit coverage of all allowed state-gap
+patterns.
+
+Sections~\ref{sec:contact}--\ref{sec:conclusion} give the reduction and
+case analysis. We describe the computational verification near the end
+of the paper and record the two-row separability criterion in
+Appendix~\ref{sec:two-row}.
+
+\section*{Notation and interval arithmetic}
+
+\step{Conventions}
+We transpose the second tensor factor and denote this operation by
+\(\Gamma\). Write \(e_{ij}=e_i\otimes e_j\), \(P_x=xx^\dagger\)
+and \(P_{ij}=P_{e_{ij}}\), with \(X^\dagger\) the conjugate transpose
+of \(X\). Thus \(P_x\) is a projection for a unit vector \(x\).
+The partial traces \(\pi_A=\tr_B\), \(\pi_B=\tr_A\) retain the
+indicated factor. In block notation
+\(\bra{x}W\ket{y}=(x^\dagger\otimes I)W(y\otimes I)\).
+For Hermitian matrices, \(X\ge Y\) means that \(X-Y\) is positive
+semidefinite. We write \(\|\cdot\|\) for the Euclidean norm of a
+vector or the operator norm of a matrix, and use
+\[
+       \hs{X}=(\tr X^\dagger X)^{1/2},\qquad
+       \|X\|_1=\tr\sqrt{X^\dagger X}
+\]
+for the Hilbert--Schmidt and trace norms. For a real \(x\),
+\(x_+=\max\{x,0\}\).
+Every finite decimal in an inequality is exact. For example,
+\(.375=3/8\).
+
+\step{Intervals and boxes}
+For a real parameter \(x\), the notation
+\[
+                       x\in[\underline{x},\overline{x}]
+\]
+means that the calculation has established
+\(\underline{x}\le x\le\overline{x}\) on the region under consideration.
+The endpoints need not be attained. Restricting
+the region may increase \(\underline{x}\) or decrease \(\overline{x}\). A bar on a complex scalar or vector, as in
+\(\bar\omega\) or \(\bar x\otimes y\), denotes complex conjugation.
+
+A box in \(d\) real parameters is a Cartesian product of closed
+intervals,
+\[
+       B=\prod_{j=1}^d[\underline{x_j},\overline{x_j}].
+\]
+Thus \(B=[.4,.5]\times[.2,.3]\) in the variables \(v,w\) is the
+whole rectangle \(.4\le v\le.5,\ .2\le w\le.3\). Here
+\(\underline{v}=.4,\ \overline{v}=.5,\ \underline{w}=.2,\ \overline{w}=.3\).
+A zero-width interval fixes a coordinate. In general only part of
+a box is feasible. For example, the condition \(w\le v\) restricts
+the unit square to a triangle. A bound valid on the whole square
+still holds on that triangle.
+
+\begin{lemma}[Interval verification]\label{lem:interval}
+Let \(\mathcal F\) be the set of parameters satisfying all the conditions of
+a proposed counterexample. Suppose a finite collection of initial
+boxes covers \(\mathcal F\). In each box \(B\) one may do any of the following.
+\begin{enumerate}
+\item Replace \(B\) by a smaller box containing every point of \(\mathcal F\cap B\).
+\item Subdivide \(B\) into finitely many closed boxes whose union
+contains \(\mathcal F\cap B\).
+\item Discard \(B\) if a necessary condition fails everywhere in it.
+\end{enumerate}
+If a finite sequence of these operations discards every box, then
+\(\mathcal F=\varnothing\).
+\end{lemma}
+
+\begin{proof}
+A point of \(\mathcal F\) belongs to some initial box. Whenever a box
+containing it is restricted or subdivided, at least one replacement
+still contains the point. A box containing it cannot be discarded.
+For this covering argument see \cite[Sec.~2.1]{SH}. For interval
+inclusions and outward rounding see \cite[Secs.~4.3 and 5.3--5.5]{MKC}.
+\end{proof}
+
+\step{A subdivision}
+For illustration, suppose that \(v(1-v)\ge.28\) were necessary
+in the rectangle above. Using the upper bounds on the two factors
+separately gives \(v(1-v)\le.5\cdot.6=.30\), which is inconclusive.
+Bisect the first interval at \(.45\), leaving \(w\) unchanged.
+\[
+ \begin{array}{c|c|c}
+ v&1-v&\text{upper bound on }v(1-v)\\ \hline
+ {[.4,.45]}&[.55,.6]&.45\cdot.6=.270\\
+ {[.45,.5]}&[.5,.55]&.5\cdot.55=.275
+ \end{array}
+\]
+Both bounds are strictly below \(.28\). The two closed boxes cover
+the original box, including the common edge \(v=.45\). Thus every
+point is excluded. Equality with \(.28\) in an upper bound would
+leave that box unresolved by this test alone.
+
+\step{Outward rounding}
+The programs use rational numbers or integer multiples of \(1/S\)
+for a positive integer scale \(S\). For example, at scale \(10^7\)
+the integer \(4\,000\,000\) represents \(.4\). The lower endpoint
+is rounded down and the upper endpoint up. For a product of
+endpoints \(a/S,b/S\) this means
+\[
+ \frac{\lfloor ab/S\rfloor}{S}\le
+           \frac{a}{S}\frac{b}{S}\le\frac{\lceil ab/S\rceil}{S}.
+\]
+For two signed intervals use the smallest lower and largest upper
+bounds from the four endpoint products. To divide by
+\(y\in[\underline{y},\overline{y}]\) when this interval excludes
+zero, multiply by the reciprocal interval
+\([1/\overline{y},1/\underline{y}]\), rounding outwards.
+If zero is possible, omit the division or subdivide first. For \(x\ge0\) and
+\(j=\lfloor\sqrt{\lfloor S^2x\rfloor}\rfloor\) we have
+\(j/S\le\sqrt x\le(j+1)/S\). These operations preserve inclusion.
+
+When we test an inequality on a box, every bound includes rounding
+error. Testing the center or the vertices alone would in general
+be insufficient. An inconclusive test leaves the box for a different
+test or further subdivision. The outer calculation reports an error
+if it reaches its limit with an unresolved box. Counts of boxes
+include the boxes that were subdivided.
+
+\section{The spectral reduction}\label{sec:contact}
+
+An operator is separable if it is a finite sum of \(P_x\) over
+possibly unnormalized product vectors \(x\). A Hermitian matrix is block positive
+if its quadratic form is nonnegative on these vectors.
+
+\begin{lemma}[Separation by a witness {\cite[Lemma~1 and Theorem~1]{HHH}}]\label{lem:duality}
+The separable cone is closed and its dual is the cone of block-positive
+matrices. In particular, a nonseparable state has strictly negative
+trace pairing with some block-positive matrix.
+\end{lemma}
+
+Call a positive operator \(\rho\) absolutely PPT, or APPT, if
+\((V\rho V^\dagger)^\Gamma\ge0\) for every unitary \(V\).
+It is absolutely separable if all these unitary conjugates of
+\(\rho\) are separable. We may rescale nonzero states by positive
+constants.
+
+\step{Spectra}
+Write \(\lambda_1\ge\cdots\ge\lambda_9\) for the state eigenvalues,
+\(g_i=\lambda_i-\lambda_{i+1}\) and \(G=\{i:g_i>0\}\).
+A string such as \(268\) denotes the set \(\{2,6,8\}\).
+For a trace-one block-positive \(U\) put
+\[
+ u_1\le\cdots\le u_9=M,\qquad
+ N_j=-\sum_{i=1}^j u_i,\qquad
+ t=\tr U^2,\qquad Q=\tr U^4,\qquad Q'=\tr((U^\Gamma)^4).
+\]
+Thus \(N_0=0\), \(N_9=-1\). Write \(\mu=\lambda_{\max}(U^\Gamma)\).
+
+\begin{lemma}[Opposite order {\cite[Lemma~3]{Hil}}]\label{lem:order}
+For Hermitian matrices with eigenvalues \(a_1\le\cdots\le a_n\) and
+\(b_1\ge\cdots\ge b_n\), the least trace pairing on their unitary
+orbits is \(\sum_i a_i b_i\).
+\end{lemma}
+
+\begin{theorem}[Hildebrand's criterion {\cite[Corollary~4, Eq.~(5)]{Hil}}]\label{thm:appt}
+A decreasing nonnegative list \(\lambda\) on \(\C^3\otimes\C^3\)
+is APPT if and only if \(M_6,M_7\ge0\), where
+\[
+ M_7=\begin{pmatrix}
+ 2\lambda_9&\lambda_8-\lambda_1&\lambda_6-\lambda_2\\
+ \lambda_8-\lambda_1&2\lambda_7&\lambda_5-\lambda_3\\
+ \lambda_6-\lambda_2&\lambda_5-\lambda_3&2\lambda_4
+ \end{pmatrix},
+ \qquad
+ M_6=M_7+g_6\begin{pmatrix}0&0&-1\\0&2&0\\-1&0&0\end{pmatrix}.
+\]
+For an APPT list with \(\lambda_9=0\) one has
+\(\lambda_1=\lambda_8\) \cite[proof of Proposition~1]{AJR}.
+
+For Schmidt coefficients \(x\ge y\ge z\ge0\) the ascending spectrum
+of the partial transpose of the pure projector is
+\cite[Lemma~1]{Hil}
+\begin{equation}\label{eq:pure}
+ (-xy,-xz,-yz,z^2,yz,\min(xz,y^2),\max(xz,y^2),xy,x^2).
+\end{equation}
+For \(s=(x,y,z)^T\), the forms \(s^TM_\sigma s/2\) give the two
+assignments at positions 6 and 7. Their minimum pairs \(\lambda\)
+with \eqref{eq:pure}.
+\end{theorem}
+
+Call a test active when its matrix is singular. We use type S for
+one active test or two coincident active tests, and type D for two
+distinct active tests.
+
+\begin{lemma}[Active kernels and gaps]\label{lem:rays}
+On a nonconstant, nonsingular extreme ray of the ordered APPT cone
+one has \(\lambda_1>\lambda_8\) and there is an active test.
+Each active kernel is a line with a generator
+\(s_\sigma=(1,v,w)^T\), \(1\ge v\ge w\ge0\).
+Write \(M_\sigma=2\lambda_9 I+\sum_i g_i H_{\sigma i}\).
+The columns
+\begin{equation}\label{eq:columns}
+          (H_{\sigma i}s_\sigma)_{\sigma\ \text{active}},\qquad i\in G,
+\end{equation}
+are linearly independent. Type S has \(|G|\le3\), and type D
+has \(6\in G\), \(|G|\le5\). Neither type contains all of \(1,7,8\).
+\end{lemma}
+
+\begin{proof}
+We have \(\lambda_1>\lambda_8\), since otherwise the ray splits into
+the constant and singular rays. If both matrices were positive
+definite we could vary the constant part in both directions.
+
+\step{Kernel}
+The graph of negative off-diagonal entries contains edge \(12\).
+An isolated third vertex has positive diagonal. Taking absolute
+values preserves kernel vectors over \(\R\). A zero entry of a
+nonnegative kernel vector forces its neighbors to vanish, hence a
+nonzero vector cannot vanish on the component of \(12\). This gives
+simplicity and permits the normalization. Write the diagonals as
+\(d_1\le d_2\le d_3\) and the off-diagonals at \(12,13,23\) as
+\(-a,-b,-c\), where \(a\ge b\ge c\ge0\). Subtracting rows gives
+\[
+ d_1+a-(d_2+a)v=(b-c)w,\qquad
+ (d_2+c)v-(d_3+c)w=a-b ,
+\]
+so \(1\ge v\ge w\).
+
+\step{Independence}
+Normalize the trace to one. An active test puts the list on the
+boundary, since subtracting any positive multiple of \(I\) makes
+the test negative on its former kernel. Use Song and Chen's
+criterion \cite[Theorems~14 and 15]{SC} for ordered perturbations.
+A dependence in \eqref{eq:columns} gives a variation \(d\lambda\) at fixed
+\(\lambda_9>0\), preserving ties and killing the active kernels.
+Subtracting \((\sum_j d\lambda_j)\lambda\) makes it traceless
+and preserves both properties. It cannot vanish, since \(d\lambda_9=0\) whereas \(\lambda_9>0\)
+and \(d\lambda\ne0\). This contradicts the criterion.
+For type S the two systems agree on the allowed directions if \(g_6=0\).
+For type D we have \(g_6>0\) and
+\[
+       s_7^T H_{6i}s_6=s_6^T H_{7i}s_7 .
+\]
+For \(i\ne6\) this is symmetry. The two kernel equations then give it
+also at \(i=6\). This is one nonzero relation on the six rows. Finally
+\(H_{\sigma1}+H_{\sigma8}=H_{\sigma7}\) for both tests.
+\end{proof}
+
+\begin{lemma}[Phase averaging {\cite[Eq.~(41) and Appendix~B]{VT}}]\label{lem:phase}
+Let \(\phi=\sum_i a_i e_{ii}\) be a unit vector in Schmidt coordinates,
+\(a_1\ge a_2\ge\cdots\ge0\). Then \(I+2P_\phi\) is separable, as is
+\(I+P_\phi/(a_1a_2)\) when \(a_2>0\).
+In the unnormalized form of \cite[Eqs.~(B.4)--(B.12)]{VT},
+\[
+              P_\phi+\sum_{i\ne j}a_i a_j P_{ij}
+\]
+is an average of product projectors with factors
+\((\sqrt{a_i}\omega_i)_i\) and
+\((\sqrt{a_i}\bar\omega_i)_i\) for phases \(|\omega_i|=1\).
+\end{lemma}
+
+\begin{lemma}[Block-positive forms]\label{lem:basic}
+Let \(W\) be block positive on a finite-dimensional tensor product.
+Put \(s=\tr W\) and \(A=\pi_A(W)\). For \(Z=\bra{x}W\ket{y}\)
+on the second factor,
+\begin{equation}\label{eq:basic}
+ \|Z\|_1\le\sqrt{x^\dagger Ax\,y^\dagger Ay},\qquad
+ \pi_j(W^2)\le s\pi_j(W),\qquad \tr W^2\le s^2 .
+\end{equation}
+If \(W\ne0\) then \(s>0\). For \(s=1\) we have
+\(\lambda_{\min}(W)\ge-1/2\). The same assertions hold for \(W^\Gamma\),
+and the marginals of its square are those of \(W^2\) up to transposition.
+\end{lemma}
+
+\begin{proof}
+The scalar norm and least eigenvalue bounds are the separable-ball
+bound \cite[Theorem~1]{GB} by duality and the pure-state bound
+of Lemma~\ref{lem:phase}, respectively. See also
+\cite[Lemma~8(i),(ii)]{SCW} for trace-one witnesses. Since a product
+basis gives \(s\ge0\), the norm bound gives \(s>0\) for \(W\ne0\).
+
+For the first estimate pair the separable block matrix of
+\cite[Proposition~1]{GB}, with off-diagonal contraction \(V\),
+against \(W\) compressed by the two columns \(rx,y\) on the first
+factor. Minimizing over \(V\) by trace-norm duality gives
+\[
+             2r\|Z\|_1\le r^2 x^\dagger Ax+y^\dagger Ay
+                           \qquad(r>0).
+\]
+Minimize after division by \(2r\). Square and sum over an orthonormal
+basis of \(y\), using \(\hs{Z}\le\|Z\|_1\), for the marginal bound.
+Interchange the factors for the other marginal. Conjugating the
+second product factor gives block positivity of \(W^\Gamma\).
+Tracing products of blocks gives the marginal identities.
+\end{proof}
+
+\step{Partial sums}
+For \(1\ge v\ge w\ge0\), let \(F(v,w)\) be the negatives of the
+first eight partial sums of \eqref{eq:pure} for the normalized triple
+proportional to \((1,v,w)\). With \(a=v+w,\ b=v^2+w^2\),
+\[
+ (1+b)F(v,w)=
+ (v,a,a+vw,a+vw-w^2,a-w^2,\max(v-w^2,a-b),v-b,-b).
+\]
+
+\begin{theorem}[Reduction to a contact]\label{thm:contact}
+If an APPT state is not absolutely separable, there are a state
+\(\rho\) on a nonconstant nonsingular ordered extreme ray and a
+trace-one block-positive \(U\), diagonal in the same basis in opposite
+orders, such that \(t<1,\ u_1>-1/2\) and
+\begin{equation}\label{eq:contact}
+       \tr(U\rho)=0,\qquad \pi_A(U\rho)=\pi_B(U\rho)=0 .
+\end{equation}
+There is one convex combination \(F\) of the active kernel lists with
+\begin{equation}\label{eq:prefix}
+              N_j\le F_j,\qquad N_j=F_j\quad(j\in G).
+\end{equation}
+The state \(\rho\) has a strictly negative pairing with a
+block-positive witness. We call such a pair \((U,\rho)\) a contact.
+\end{theorem}
+
+\begin{proof}
+\step{A maximum}
+By Lemma~\ref{lem:duality} and unitary invariance there is a negative pairing
+of an APPT state with a trace-one block-positive witness \(W\).
+Maximize
+\[
+             \frac{-\tr(W\rho)}{\tr(|W|\rho)}
+\]
+over trace-one pairs with positive denominator. Both trace-one sets
+are compact by Lemma~\ref{lem:basic}. Put \(n=\tr W_-\) and let
+\(P\) be a unit last eigenprojection of the state. Write
+\[
+ \rho=\lambda_8 I-(\lambda_8-\lambda_9)P+E,\qquad
+             0\le E\le(\lambda_1-\lambda_8)I.
+\]
+The first two terms together pair with \(W,|W|\) to at least
+\(\lambda_9,2\lambda_8n+\lambda_9\), respectively, by \eqref{eq:basic}.
+Also \(\tr(WE)\ge-n(\lambda_1-\lambda_8)\). Thus a positive ratio is
+at most \((\lambda_1-\lambda_8)/(2\lambda_8)\), which tends to zero
+at a singular state by Theorem~\ref{thm:appt}. At an invertible limit
+the denominator is positive and \(W_+\) has strictly positive pairing.
+The maximum \(\theta\) is therefore attained and \(0<\theta<1\).
+
+\step{Choice of the pair}
+For every admissible pair,
+\(\tr((W+\theta|W|)\rho)\ge0\), including zero denominators.
+For a maximizing witness put
+\[
+                    U=\frac{W+\theta|W|}{\tr(W+\theta|W|)}.
+\]
+The numerator has Hilbert--Schmidt norm at most \(1+\theta\) and
+trace strictly larger, since \(W\) has a negative eigenvalue.
+Thus \(t<1\), and normalization strictly decreases the negative
+magnitudes. Align the state by Lemma~\ref{lem:order} and choose an
+extreme point of the face of minimizing ordered spectra. It is
+extreme in the trace-one section. The pairing remains zero. A constant
+spectrum gives positive pairing and a singular one would require
+\(M=1\). Thus \(\rho\) is invertible and
+\(\tr(W\rho)=-\theta\tr(|W|\rho)<0\). Also \([W,\rho]=0\), since
+\(x+\theta|x|\) is strictly increasing.
+
+\step{Local variations}
+For a Hermitian \(L\) acting on either factor replace \(W\) by
+\(W(h)=(I+hL)W(I+hL)\). The inequality above applies by homogeneity.
+At zero the derivative of \(\tr(\rho|W(h)|)\) is
+\(2\tr(L\rho|W|)\). Indeed interpolate the value and derivative of
+the absolute value by a polynomial at the distinct nonzero eigenvalues
+of \(W\) and interpolate its value at zero. The congruence has constant
+rank near zero and eigenvalues vary by \(O(|h|)\), so the operator
+error is \(O(h^2)\). Differentiate the polynomial using \([W,\rho]=0\).
+The derivative of the pairing at its minimum now gives
+\(\tr(LU\rho)=0\) for either factor, proving \eqref{eq:contact}.
+
+\step{One supporting list}
+By \cite[Corollary~1]{Hil}, the unordered APPT cone is cut out by
+all permutations of \eqref{eq:pure} for unit triples. Product tests
+already impose nonnegative coordinates. The convex hull of these
+normals is compact in the trace-one hyperplane. Hence it is the
+trace-one section of the dual cone by separation, and contains the
+spectrum of \(U\) by the maximizing inequality. For the equivalent
+duality in terms of decomposable witnesses see \cite[Corollary~1]{JP}.
+Every constituent pairs to zero with \(\lambda\), and so does its
+increasing rearrangement. Hence the corresponding triple generates
+an active kernel. A minimizing permutation cannot invert two distinct
+entries across a strict state gap. Taking negative partial sums proves
+\eqref{eq:prefix} with the same weights at every index.
+\end{proof}
+
+\section{Spectral bounds for block-positive matrices}\label{sec:bounds}
+
+We first bound the fifth eigenvalue and the sum of the largest three
+eigenvalues. We then prove a rank-two projection inequality and retain
+the part of its proof needed in Section~\ref{sec:single}.
+
+\begin{lemma}[Product vectors in a five-plane {\cite[Theorem~1.5]{Par}}]\label{lem:five}
+Every five-dimensional subspace of \(\C^3\otimes\C^3\) contains a
+nonzero product vector. A block-positive matrix on this space has
+at most four negative eigenvalues \cite[Lemma~4]{SCW}. Thus
+\(u_5\ge0\) and \(N_4\ge N_j\) for \(j\ge4\).
+\end{lemma}
+
+\begin{lemma}[The three largest eigenvalues]\label{lem:three}
+Set \(J=1+N_6=u_7+u_8+u_9\) and \(n=-u_1\). If \(u_2<0\) then
+\(J\ge-3u_2\). We also have
+\begin{equation}\label{eq:three}
+ J\ge3n-\ell(1-2n)^2\quad(n\ge n_0),\qquad
+ (n_0,\ell)=(.38,2.7),\ (.395,2.2).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By \cite[Proposition~6]{CMW} with \(d_A=d_B=r=3\), the span of
+the first two eigendirections contains a nonzero vector of Schmidt
+rank at most two. Compress to two rows and columns containing
+this vector. The least eigenvalue is at most \(u_2\), hence the trace
+is at least \(-2u_2\) by Lemma~\ref{lem:basic}. The sum on the other
+three directions is at most \(J\).
+
+\step{Compression at the least eigenvalue}
+For \eqref{eq:three}, write an eigenvector at \(-n\) as
+\(\chi+\eta e_{33}\), where
+\[
+ \chi=\sqrt p\,e_{11}+\sqrt q\,e_{22},\qquad
+ p+q=1,\qquad p\ge q\ge\eta^2,\qquad \eta\ge0 .
+\]
+Here \(p,q\) are the squared Schmidt coefficients of the unit
+vector \(\chi\), with \(q>0\) by block positivity. Let \(C\) be the two-qubit compression
+on indices \(1,2\), \(T\) its column from \(33\), and \(d\) the
+diagonal at \(33\). Denote the compressions on \(i3,3i\), \(i=1,2\),
+by \(P,Q_1\), respectively. Put
+\[
+ k=\sqrt{pq},\quad 2L=\tr(P+Q_1),\quad c=\tr C=1-d-2L,\quad
+ s=(n+d)\eta^2 .
+\]
+The eigenvector equation gives
+\(\chi^\dagger T=-(n+d)\eta\) and \(\chi^\dagger C\chi=-n+s\).
+The phase average in Lemma~\ref{lem:phase} gives
+\[
+ n(1+\eta^2)\le kc+2\sqrt p\,\eta L\le k(1-d),\qquad
+ n\le kc+pL^2/n ,
+\]
+where the last bound follows by completing the square in \(\eta\).
+Thus
+\[
+ s\le(1-n)\eta^2-2n\eta^4\le(1-n)^2/(8n)<.15 .
+\]
+Also \(k\le(1+q)/\sqrt8<n(1+q)\) by \((1-3q)^2\ge0\).
+With \(z=\eta/\sqrt q\), the inequality
+\(k-n\ge nqz^2+2k(1-z)L\) gives \(z<1\) and
+\(2kL\le(k-n)(1+z)\). In particular \(L\le1-n/k\).
+
+By Lemma~\ref{lem:phase}, \(I+P_\chi/k\) is separable. It follows
+that \(D_0=c-(n-s)/k\ge0\), so \(J\ge c+n-s\ge3(n-s)\).
+Apply Lemma~\ref{lem:product-test} below with \(33\) distinguished.
+Drop the second modulus of \eqref{eq:product-test} and take the
+weighted Euclidean norm over a decomposition of \(I+P_\chi/k\)
+into unit product projectors. Using
+\(\chi^\dagger(P\otimes Q_1)\chi\le p\tr P\tr Q_1\le pL^2\), we get
+\[
+ \sqrt{3ns}\le\sqrt{\|T\|^2+|\chi^\dagger T|^2/k}
+          \le\sqrt{dD_0}+\sqrt{1+p/k}\,L .
+\]
+
+\step{The scalar bound}
+Let \(e=1-2n,\ y=\sqrt{p/q}-1,\ a=1-n/k\) and
+\(c_0=(1-2n_0)/n_0\). Then \(a=e-ny^2/(1+y)\). At \(e=0\)
+we have \(s=0\). Otherwise \(2L\le a+(1+y)L^2/n\) and \(L\le a\)
+give
+\[
+ L\le\frac{a}{1+\sqrt{1-f}},\qquad
+ f=\frac{(1+y)a}{n}\le c_0(1+y)-y^2\le c_0+c_0^2/4<1 .
+\]
+Using \(2\sqrt{dD_0}\le d+D_0\) and
+\(\sqrt{2+y}-1\le.415+.354y\), we obtain
+\[
+ \sqrt{3n_0s}\le ez+\frac{s}{2k},\qquad
+ z=(A+By)\left(1-\frac{y^2}{c_0(1+y)}\right).
+\]
+Here \(L\le l a,\ A\ge1/2+.415l,\ B\ge.354l\), with the following
+choices.
+\[
+ \begin{array}{c|ccccc}
+ n_0& h&l&A&B&m\\ \hline
+ .38 &.90&.660&.774&.234&1.006\\
+ .395&.73&.614&.755&.218&.924
+ \end{array}
+\]
+For \(b=0,h(1-2n_0)\), respectively,
+\[
+ z+\frac b{2k}\le A+b+By-(A/c_0-b/2)\frac{y^2}{1+y}
+ \le\begin{cases}.8& b=0,\\ m& b=h(1-2n_0).\end{cases}
+\]
+Multiplying by \(1+y\) gives quadratics with negative discriminant,
+as checked in \code{constants.py}. Since \(m<\sqrt{3n_0h}\), the
+inequality for \(\sqrt{3n_0s}\) fails at \(s=he^2\). It fails at
+\(.15\) as well, since
+\(.24\cdot.8+.15/.76<\sqrt{3\cdot.38\cdot.15}\).
+Concavity excludes the interval between these values. Now
+\(J\ge3(n-s)\) and \(3h\le\ell\) give \eqref{eq:three}.
+\end{proof}
+
+\step{Blocks at a product vector}
+Distinguish \(e_{00}\). The spaces spanned by \(e_{0j}\) and
+\(e_{i0}\), \(i,j>0\), will be called the two arms, and their remaining
+complement in \(e_{00}^\perp\) the corner. We use the block notation
+\[
+ W=\begin{pmatrix}
+ a&g_0^\dagger&D^\dagger\\
+ g_0&P&J\\ D&J^\dagger&C
+ \end{pmatrix},\qquad
+ P=\begin{pmatrix}A&H^\dagger\\ H&B\end{pmatrix}.
+\]
+Thus \(D\) is a column in the corner and \(H\) maps the first arm
+to the second. Write \(A_v=v^\dagger Av,\ B_u=u^\dagger Bu\)
+and \(C_{uv}=(u\otimes v)^\dagger C(u\otimes v)\).
+
+\begin{lemma}[Two phases]\label{lem:product-test}
+For a block-positive \(W\) and unit complement vectors \(u,v\),
+the diagonal and anti-diagonal part of the compression to
+\(\operatorname{span}(e_0,u)\otimes\operatorname{span}(e_0,v)\)
+is block positive \cite[Corollary~4.2]{HHK}. The two-qubit criterion
+\cite[Theorem~3.3(v)--(vi)]{HK} therefore gives
+\begin{equation}\label{eq:product-test}
+ |\langle u\otimes v,D\rangle|+|u^\dagger Hv|
+       \le\sqrt{a C_{uv}}+\sqrt{A_v B_u}.
+\end{equation}
+\end{lemma}
+
+\begin{lemma}[Balancing Hermitian forms {\cite[Proposition~13]{DF}}]\label{lem:balance}
+Two traceless Hermitian forms on \(\C^n\) vanish on the vectors
+of some common orthonormal basis. For \(n\ge3\), three such forms
+have a common unit zero.
+\end{lemma}
+
+\begin{theorem}[Rank-two projections]\label{thm:rank-two}
+For every rank-two orthogonal projection \(P\) on \(\C^3\otimes\C^3\),
+\begin{equation}\label{eq:rank-two}
+               cI-P\text{ is separable},\qquad c=(1+\sqrt2)/2.
+\end{equation}
+Consequently \(u_8+u_9\le c\), and a contact cannot have \(G=7\).
+\end{theorem}
+
+\begin{proof}
+\step{A local basis}
+Write \(P=VV^\dagger\) for a two-column isometry with row slices
+\(V_i:\C^2\to\C^3\). The difference of the diagonal entries and the
+real and imaginary parts of the off-diagonal entry of a slice Gram
+matrix are traceless forms in the row vector, since
+\(\sum V_i^\dagger V_i=I\). Choose row zero annihilating them by
+Lemma~\ref{lem:balance}. On the remaining plane balance both diagonals
+at their averages by the same lemma. The off-diagonal entries are
+opposite. Adjust a column phase and take the sum and difference basis.
+For some \(r,v\in[0,1]\), with \(s=1-r\), we get
+\[
+ V_0^\dagger V_0=rI,\quad
+ V_1^\dagger V_1=\frac{s}{1+v^2}\diag(1,v^2),\quad
+ V_2^\dagger V_2=\frac{s}{1+v^2}\diag(v^2,1).
+\]
+
+\step{Splitting the blocks}
+Give \(-V_1V_2^\dagger\) scalar diagonal blocks of size
+\(\|V_1V_2^\dagger\|=sv/(1+v^2)\) on both rows. This part is PPT,
+hence separable by Theorem~\ref{thm:two-row}. On row \(i=1,2\) the
+remaining diagonal dominates \(\beta I+\Delta(I-P_{z_i})\), where
+\(z_i\) is a leading left singular vector of \(V_i\) and
+\[
+ b=c(1+v^2)-s(1+v),\quad D=s(1-v^2),\qquad
+ \beta=\frac b{1+v^2},\quad \Delta=\frac D{1+v^2}.
+\]
+Since \(c(1+v^2)-(1+v)=c(v-\sqrt2+1)^2\), this handles \(r=0\).
+At \(r=1\) the operator is diagonal by rows.
+
+For \(0<r<1\) write
+\[
+ V_0V_i^\dagger=\sigma(u_i z_i^\dagger+v u_i'{z_i'}^\dagger),
+ \qquad \sigma^2=\frac{rs}{1+v^2},\quad
+ H=\frac{rs}{b},\quad\kappa=\frac{D}{b+2s(1+v)}.
+\]
+The left and right pairs are orthonormal. The two vectors \(u_1,u_2\)
+span the range of \(F=V_0V_0^\dagger/r\) orthonormally, using the
+indicated order also at ties. For the block \(-V_0V_i^\dagger\),
+use the lower diagonal just given and the upper diagonal
+\(H[I-\kappa(I-P_{u_i})]\).
+
+Split off the block with both singular values \(v\sigma\) and
+diagonals \(vH I,v\beta I\). It is PPT and exhausts the allocation at
+\(v=1\). Otherwise put
+\(\delta=\Delta/((1-v)\beta+\Delta)\), so that
+\(\kappa=(1-v)\delta/(1+\delta)\). After division by \((1-v)H\)
+the two Schur complement tests for the remaining rank-one coupling are
+\[
+ B=I-\frac{\delta}{1+\delta}(I-P_{u_i})\ge P_{u_i},\qquad
+ B\ge(1-\delta y)P_{z_i},\quad y=1-|u_i^\dagger z_i|^2 .
+\]
+The second follows from
+\((1-\delta y)z_i^\dagger B^{-1}z_i=1-\delta^2y^2\).
+Thus both parts are separable by Theorem~\ref{thm:two-row}.
+
+\step{Remainder}
+The unused block on row zero is
+\[
+ R F+(R+r+H\kappa)(I-F),\qquad R=c-r-2H+H\kappa .
+\]
+Using \(c(c-1)=1/4\) gives
+\begin{align*}
+ b[b+2s(1+v)]R
+ &=c\left(\tfrac12(1+v^2)-(1-v)s\right)^2\\
+ &\quad+c^2(1+v^2)(v-\sqrt2+1)^2s .
+\end{align*}
+All unused positive diagonal blocks are separable. This gives
+\eqref{eq:rank-two}. Pair with \(U\) and choose \(P\) on its last two
+eigendirections. For \(G=7\) the state scales to \(CI-P\), where
+\(4C(C-1)\ge1\) by \(M_7\ge0\). Thus \(C\ge c\), contradicting the
+strictly negative witness pairing in Theorem~\ref{thm:contact}.
+\end{proof}
+
+\begin{lemma}[Trace on the balanced row]\label{lem:row}
+Let \(P\) project onto the last two eigendirections of \(U\).
+Take the row basis of Theorem~\ref{thm:rank-two}. Let \(E\) project
+onto row zero, \(PEP=rP\), \(s=1-r\), and write \(P_{00}=rF\) for
+the first diagonal block, with \(F\) arbitrary of rank two at \(r=0\).
+Set
+\[
+ L=u_8+u_9,\quad \Delta_0=c-L,\quad
+ a=\tr(EU),\quad a_0=\tr(F U_{00}).
+\]
+Then
+\begin{equation}\label{eq:row}
+ \Delta_0\ge
+ \begin{cases}
+  .061ra & r\ge.32,\\
+  \max\{.0421ra/s,\ .145(a-a_0)\} & r\le.32.
+ \end{cases}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The unused blocks suffice at \(r=0,1\). Otherwise keep \(v,R,H,\kappa\)
+from the proof of Theorem~\ref{thm:rank-two}. Put
+\[
+ \alpha=\frac{1-v}{1+v^2},\quad \beta_0=\frac{1+v}{1+v^2},\quad
+ u=\frac12-\alpha,\quad y=c-\beta_0,\quad P_0=c^2-s^2\beta_0^2 .
+\]
+Then \(u^2+(\beta_0-1/2)^2=1/2\), so \(y\ge u^2/\sqrt2\), and
+\begin{align*}
+ P_0 R&=c[(r/2+su)^2+sy],\qquad P_0H\kappa=rs^2\alpha\beta_0,\\
+ P_0&=c^2r(1+s)+s^2y(2c-y).
+\end{align*}
+For \(\lambda=.061r,.0421r/s\) on the respective ranges set
+\(d=.707(1-2s\lambda)\). Completing the square gives
+\begin{align*}
+ P_0(R-\lambda)/c
+ &\ge(r/2+su)^2+sdu^2-c\lambda r(1+s)\\
+ &\ge\frac{dr^2}{4(s+d)}-c\lambda r(1+s)\ge0 .
+\end{align*}
+For the last sign use \(d\ge.685,\ s\le.68\) in the first range.
+In the second, check the concave quadratic
+\(sd-4(1.2072)(.0421)(1+s)(s+d)\) at \(r=0,.32\).
+
+For \(\gamma=.145\), the terms in \(y\) in
+\(P_0(R+H\kappa-\gamma)\) give
+\(sy[c-rs\alpha-\gamma s(2c-y)]\ge0\). The rest divided by \(c\)
+satisfies
+\begin{align*}
+ r^2/4+rs^2/2+r^2su+s^2u^2-\gamma cr(1+s)
+ &\ge r[s(2-r+r^2)/4-\gamma c(1+s)]\\
+ &\ge0 ,
+\end{align*}
+since \(s\ge.68\) and \(2-r+r^2\ge1.75\).
+The endpoint comparisons are in \code{constants.py}.
+Pair the unused row with \(U\) to obtain \eqref{eq:row}.
+\end{proof}
+
+\begin{lemma}[A product in two rows]\label{lem:row-product}
+In Lemma~\ref{lem:row}, let \(r<1\). Some unit product on the
+remaining rows has expectation \(z\) against \(U\) satisfying
+\begin{equation}\label{eq:row-product}
+ 4(L'-1+a)\le z\le sM+ru_7,\qquad
+ L'=\frac{(1-2r)L+ra_0}{s}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Compress \(U,P\) to these rows to get \(C_0,sP'\), where \(P'\)
+is a rank-two projection. Expanding
+\(\tr[(I-E)U(I-E)P]\) using \(PEP=rP\) and \([P,U]=0\)
+gives \(\tr(C_0P')=L'\).
+
+By Theorem~\ref{thm:two-row}, \(C_0=A+B^\Gamma\) for
+\(A,B\ge0\). In an eigenbasis of \(B\) at most one diagonal entry
+of \((P')^\Gamma\) exceeds one, since their squares sum to at most
+two. If \(L'>\tr C_0\), write \(b\) for the corresponding eigenvalue
+of \(B\) and \(p\) for the largest squared Schmidt coefficient of its
+eigenvector. By \eqref{eq:pure},
+\[
+ L'-\tr C_0\le b(p+\sqrt{p(1-p)}-1)\le bp/4 .
+\]
+The leading Schmidt product, conjugated on the second factor, gives
+at least \(bp\). If \(L'\le\tr C_0\) any product suffices. Every such
+product has squared projection onto \(P\) at most \(s\). As
+\(\tr C_0=1-a\), this proves \eqref{eq:row-product}.
+\end{proof}
+
+\section{Fourth moments and marginals}\label{sec:fourth}
+
+For \(j=A,B\) put
+\[
+ A_j=\pi_j(U),\qquad K_j=\pi_j(U^2),\qquad E_j=A_j-K_j,\qquad
+ \delta=1-t .
+\]
+By Lemma~\ref{lem:basic}, \(E_j\ge0\) and \(\tr E_j=\delta\).
+Write \(X_j=A_j-I/3\), \(Y_j=E_j-\delta I/3\).
+For \(k,z\ge0\) put \(f=(k-t/3)_+\), \(e=(z^2-t/9)_+\), and
+\[
+ \mathcal G(k,z,t)=
+ \begin{cases}
+ 9e^2/8 & 4f<3e,\\
+ f^2+9(e-2f/3)_+^2/4 & 4f\ge3e .
+ \end{cases}
+\]
+
+\begin{theorem}[Fourth-moment bounds]\label{thm:fourth}
+Suppose a unit product has expectation at least \(z\ge0\) against
+\(U\) and \(\lambda_{\max}(K_j)\ge k\) for at least one party.
+At a contact put
+\[
+      Z=\hs{U-U^2-\alpha U\rho-\delta I/9}^2,\qquad \alpha\in\R .
+\]
+Then \(Q+Q'-10t^2/9\) is at least each of the following expressions,
+with the fourth requiring \(\lambda_{\max}(K_j)\ge k\) on both parties.
+\begin{equation}\label{eq:fourth}
+ \begin{aligned}
+ &\mathcal G(k,z,t)-2\delta^2,\\
+ &\mathcal G(k,z,t)-4\delta^2/3-3Z/2,\\
+ &-8\delta^2/9-(5/4+1/t)Z,\\
+ &-8\delta^2/9-[5/4+(1+\delta^2)/t]Z+tf^2/2 .
+ \end{aligned}
+\end{equation}
+The first bound holds for every trace-one block-positive \(U\).
+\end{theorem}
+
+Taking party \(j\) first, write \(U\) in blocks \(U_{ab}\).
+Let \(G_j\) have columns the vectorized blocks, indexed by \(ab\), and
+put
+\[
+ C_j=G_j^\dagger G_j,\qquad D_j=A_j^T\otimes A_j-C_j,\qquad
+ R=\tr C_j^2 .
+\]
+Changing parties transposes \(G_j\) up to permutations, so \(R\)
+is independent of \(j\).
+
+\begin{lemma}[Gaussian contractions]\label{lem:gaussian}
+The matrices \(D_j\) are block positive of trace \(\delta\), and
+\begin{equation}\label{eq:gaussian}
+ Q+Q'\ge t^2+\frac12\sum_{j=A,B}
+       \left(R-\delta^2/2-\hs{E_j}^2-\hs{D_j}^2/2\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Multiplication of blocks gives the marginals \(K_j^T,K_j\) of
+\(C_j\), hence \(E_j^T,E_j\) of \(D_j\). For \(B=\bra{x} U\ket{y}\)
+the expectation of \(D_j\) on \(\bar x\otimes y\) is
+\[
+ d=(x^\dagger A_jx)(y^\dagger A_jy)-\tr(BB^\dagger)
+   \ge\|B\|_1^2-\hs{B}^2\ge0
+\]
+by \eqref{eq:basic}. Squaring the sum of pair products of singular
+values gives
+\[
+ d^2\ge2\big[(\tr(BB^\dagger))^2-\tr((BB^\dagger)^2)\big].
+\]
+Take independent standard complex Gaussian vectors \(x,y\).
+Apply the complex Wick formula \cite[Theorem~1]{FPR} to each vector,
+\(\mathbb E\bar x_a x_b\bar x_c x_d
+=\delta_{ab}\delta_{cd}+\delta_{ad}\delta_{bc}\).
+Writing \(j'\) for the other party, we obtain
+\begin{align*}
+ \mathbb E d^2&=\delta^2+2\hs{E_j}^2+\hs{D_j}^2,\\
+ \mathbb E(\tr(BB^\dagger))^2&=t^2+2\hs{K_j}^2+R,\\
+ \mathbb E\tr((BB^\dagger)^2)&=2\hs{K_{j'}}^2+Q+Q'.
+\end{align*}
+The first two lines are the product-vector second moments of
+\(D_j,C_j\). In the last line the two cyclic products have block
+indices \((ab,bc,cd,da)\) and \((ab,da,cd,bc)\). The other two terms
+each trace the square of \(\sum_{a,b}U_{ab}U_{ba}\).
+Average over the two parties to cancel the \(K_j\) terms.
+\end{proof}
+
+\begin{lemma}[Projection of the Gram matrix]\label{lem:gram}
+Under the first two hypotheses of Theorem~\ref{thm:fourth},
+\[
+                     R\ge t^2/9+\mathcal G(k,z,t).
+\]
+The function \(\mathcal G\) is nondecreasing in \(k,z\) and
+nonincreasing in \(t\).
+\end{lemma}
+
+\begin{proof}
+Choose a party satisfying the bound \(k\). Put \(D=K_j-tI/3\) and
+\(\beta=\lambda_{\max}(D)\ge f\). Orthogonally decompose
+\[
+ C_j=tI/9+(D^T\otimes I+I\otimes D)/3+C_* .
+\]
+Both marginals of \(C_*\) vanish. Put the given product at \(00\) by
+local bases. The \(00\) diagonal of \(C_j\) is at least \(z^2\).
+That of \(C_*\) is its pairing with
+\((P_{e_0}-I/3)^{\otimes2}\), of norm \(2/3\).
+Since \(\hs{D}^2\ge3\beta^2/2\), we get
+\[
+ R\ge t^2/9+\beta^2+9(e-2\beta/3)_+^2/4.
+\]
+Minimize over \(\beta\ge f\). The minimum of the last two terms
+occurs at \(\max(f,3e/4)\). This gives the formula and the asserted
+monotonicity.
+\end{proof}
+
+\begin{lemma}[Vanishing local terms]\label{lem:local}
+We have \(\sum_j\hs{Y_j}^2\le4\delta^2/3\). At a contact we also
+have \(\sum_j\hs{Y_j}^2\le3Z\). For either party,
+\[
+ R-\hs{D_j}^2/2\ge
+ \hs{A_j}^4-2\tr(A_j^2 E_j)+\delta^2/18+\hs{Y_j}^2/3 .
+\]
+\end{lemma}
+
+\begin{proof}
+The first bound follows from \(E_j\ge0,\ \tr E_j=\delta\).
+For the second, the traceless matrix defining \(Z\) has marginals
+\(Y_j\) by \eqref{eq:contact}. Its orthogonal projection onto the sum
+of the two traceless local spaces has squared norm
+\(\sum_j\hs{Y_j}^2/3\).
+
+In an eigenbasis of \(A_j\), the diagonal of \(D_j\) is nonnegative.
+Averaging the squares of the two eigenvalues at each index gives
+\[
+ \tr[(A_j^T\otimes A_j)D_j]\le\tr(A_j^2 E_j).
+\]
+Expand \(R=\hs{A_j^T\otimes A_j-D_j}^2\) and use
+\(\hs{D_j}^2\ge\delta^2/9+2\hs{Y_j}^2/3\), by projection onto the
+scalar and traceless local spaces.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fourth}]
+For the first two bounds of \eqref{eq:fourth}, apply
+Lemma~\ref{lem:gaussian} and use
+\(\hs{D_j}^2\le\delta^2\) in \eqref{eq:gaussian} and apply
+Lemmas~\ref{lem:gram} and \ref{lem:local}.
+
+For the other bounds, insert the last inequality of
+Lemma~\ref{lem:local} in \eqref{eq:gaussian}. This gives
+\(10t^2/9-8\delta^2/9\) plus the sum over \(X=X_j,\ Y=Y_j\) of
+\[
+ \tfrac t3\hs{X}^2+\tfrac12\hs{X}^4-\tfrac23\tr(XY)
+         -\tr(X^2Y)-\tfrac13\hs{Y}^2 .
+\]
+Eliminating one eigenvalue of a traceless Hermitian three-by-three
+matrix gives \(\tr X^4=\hs{X}^4/2\). Thus
+\(\hs{X^2-\hs{X}^2 I/3}=\hs{X}^2/\sqrt6\).
+Cauchy--Schwarz gives
+\(\hs{X}^4/2-\tr(X^2Y)\ge-\hs{Y}^2/12\). Completing the remaining
+square leaves
+\[
+ \tfrac t3\hs{X-Y/t}^2-
+ \left(\tfrac5{12}+\tfrac1{3t}\right)\hs{Y}^2 .
+\]
+Dropping the square and applying Lemma~\ref{lem:local} proves the
+third bound. For the last bound use \(X-Y=K_j-tI/3\) and
+\[
+ \hs{X-Y/t}^2\ge\tfrac12\hs{K_j-tI/3}^2
+                 -\delta^2\hs{Y}^2/t^2,\qquad
+ \hs{K_j-tI/3}^2\ge3f^2/2
+\]
+on both parties.
+\end{proof}
+
+\section{Two matrix polynomial inequalities}\label{sec:certificates}
+
+Write
+\[
+ s=(1,v,w)^T,\quad 1\ge v\ge w\ge0,\qquad
+ \zeta=\sum_{i=0}^2s_i e_{ii},\quad d_s=s^Ts,\quad
+ \psi=\zeta/\sqrt{d_s},\quad p=1/d_s .
+\]
+A Hermitian \(C\) is conditional at \(\psi\) if \(C\psi=0\) and
+\(C\) is nonnegative on every product vector orthogonal to \(\psi\).
+Subtracting an eigencomponent of a block-positive matrix gives such
+a form at the corresponding eigenvector.
+
+\begin{lemma}[Conditional norm]\label{lem:norm-cert}
+If \(C\) is conditional at \(\psi\), then
+\begin{equation}\label{eq:norm-cert}
+ \tr C^2\le K(\tr C)^2,\qquad
+ \begin{array}{c|cc}
+ v^2+w^2 &[.71,2]&[.51,.71]\\ \hline
+ K&3.68&4.02
+ \end{array}
+\end{equation}
+At a common endpoint either estimate holds.
+\end{lemma}
+
+\begin{theorem}[Projection bounds]\label{thm:projection}
+At a contact choose Schmidt bases for a unit eigenvector \(\psi\)
+of \(U^\Gamma\) at \(\mu\). Put \(\eta=(1-\mu)/\mu\). The two
+coordinates of \((\eta,p)\) cannot both be at most the corresponding
+coordinates of any applicable pair below.
+\begin{equation}\label{eq:projection}
+ \begin{array}{c|l}
+ G\subseteq\{1,\ldots,6\}&(.30,.820)\\
+ \text{all }G&(.25,.770),\ (.21,.803),\ (.17,.856),\ (.115,.878)
+ \end{array}
+\end{equation}
+\end{theorem}
+
+\begin{lemma}[Rank five]\label{lem:rank-five}
+For any trace-one block-positive \(U\), take \(\mu,\psi,p\) as above.
+If \(\mu\ge10/13,\ p\le.82\), then
+\begin{equation}\label{eq:rank-five}
+ \begin{aligned}
+ N_5&\le\frac{13\mu-10}{3}\min\{.5851,\ .54+\beta p\}
+       +\frac{13(1-\mu)}{3}\frac{2894}{4965},\\
+ \beta&=\frac1{4\cdot.54}+\frac1{4\cdot1.54}-.54 .
+ \end{aligned}
+\end{equation}
+\end{lemma}
+
+We give the quadratic forms used in both calculations. The verification
+will be the same for the two lists of forms.
+
+\begin{lemma}[Forms on the orthogonal complement]\label{lem:forms}
+Let \(C\) be conditional at \(\psi\). Put \(S=\diag s\),
+\(x_i=\sqrt{r_i}\omega_i\), where the \(\omega_i\) are independent
+uniform fourth roots of unity. For every nonnegative triple \(r\),
+\[
+       2\mathbb E(Sx)^\dagger\adj(\bra{x} C^\Gamma\ket{x})Sx\ge0 .
+\]
+For \(k=0,1,2\) take \(i=k+1,\ j=k+2\) modulo three and put
+\begin{align*}
+ d&=s_j e_{ii}-s_i e_{jj},\quad
+ U_0=C_{ij,ij},\quad V_0=C_{ji,ji},\quad G_0=d^\dagger Cd,\\
+ L&=G_0+s_i s_j(U_0+V_0),\quad r'=2s_i s_j,\quad
+ B=[\sqrt{r'}\,e_{ij},\sqrt{r'}\,e_{ji},d],\qquad H=B^\dagger CB,\\
+ \lambda&=(H_{11}-H_{22})^2/2+|H_{13}-\overline{H_{23}}|^2 .
+\end{align*}
+Here \(H\) is indexed from one. The following forms are nonnegative,
+\[
+ \frac{187}{54}(\tr H)^2-\tr H^2-\frac94\lambda,\qquad
+ C_{ik,ik}C_{jk,jk}-|C_{ik,jk}|^2,\qquad
+ U_0,\quad V_0,\quad L,\quad G_0+U_0+V_0 .
+\]
+\end{lemma}
+
+\begin{proof}
+\step{The cofactor}
+Testing \(x\otimes\bar y\) shows that the compression of
+\(\bra{x} C^\Gamma\ket{x}\) to \((Sx)^\perp\) is positive. Its
+determinant times \(\|Sx\|^2\) gives the adjugate expression if
+\(Sx\ne0\). At zero the expression vanishes. For the expansion sum
+\[
+ \epsilon_{uyz}\epsilon_{tkh}s_us_t r_a r_b r_t
+                         C_{ak,cy}C_{bh,dz}
+\]
+over permutations \((u,y,z),(t,k,h)\) of \(0,1,2\), with their
+respective signs, and indices \(a,b,c,d\) for which \((a,b,t)\)
+and \((c,d,u)\) are equal as multisets. Indeed, the cofactor expansion
+has phase degrees at most three on either side, so precisely these
+terms survive.
+
+\step{The three-dimensional form}
+Let
+\[
+ Tz=\left((z_1+\mathrm{i}z_2)/\sqrt2,(z_1-\mathrm{i}z_2)/\sqrt2,z_3\right)^T .
+\]
+The two-by-two determinant of \(BTz\) in rows and columns \(i,j\)
+is \(-s_i s_j z^Tz\). Thus \(T^\dagger HT=R+\mathrm{i}[a]_\times\) is
+nonnegative on \(z^Tz=0\), where \(R\) is real symmetric and
+\([a]_\times x=a\times x\). Multiplication gives \(\lambda=2\|a\|^2\).
+Set \(b=\tr H,\ P=bI-R\). Testing \(x\pm\mathrm{i}y\) for real orthonormal
+\(x,y\) with unit normal \(q\) gives \(q^TPq\ge2|a\cdot q|\).
+
+Choose \(z_0\le\lambda_{\min}(P)\) and a real unit \(q\) with
+\((P-z_0I)q=a\). Indeed \(\|(P-zI)^{-1}a\|\) tends to zero at
+\(-\infty\). If it never reaches one below the least eigenvalue,
+complete the limiting solution by a vector in the least eigenspace.
+Then \(z_0\ge a\cdot q\ge0\), and
+\[
+ \|a\|^2\le(2b-3z_0)z_0,\qquad
+ \tr P^2\le(2b-2z_0)^2+2z_0^2
+\]
+by positivity and the trace of \(P-z_0I\). Consequently
+\begin{align*}
+ \tr H^2&=\tr P^2-b^2+\lambda\le3b^2-4bz_0,\\
+ \tr H^2+9\lambda/4&\le3b^2+5bz_0-27z_0^2/2\le187b^2/54.
+\end{align*}
+
+\step{Products}
+The two-by-two minor is on a plane of products. The entries
+\(U_0,V_0\) are product expectations. Averaging at the products
+\[
+ d+\sqrt{s_i s_j}(e^{i\theta}e_{ij}-e^{-i\theta}e_{ji})
+\]
+orthogonal to \(\psi\) gives \(L\ge0\). Now use \(s_i s_j\le1\).
+\end{proof}
+
+\step{Order of the 69 forms}
+Take the 12 integral triples \(r\) of sum four and maximum below
+four in lexicographic order. Append the first two quadratic forms
+of Lemma~\ref{lem:forms} for each \(k\) in turn. List the pairs
+\[
+        (U_0,V_0),\quad(G_0+U_0+V_0,G_0+U_0+V_0),\quad(L,L)
+\]
+in the same order of \(k\), numbering the nine pairs \((a_i,b_i)\)
+from zero. For \(i\le j\) in lexicographic order append \(a_i a_j\),
+then also \(a_i b_j\) if both indices are multiples of three. This
+gives \(18+45+6=69\) nonnegative forms.
+
+\step{Lists for projections}
+Call \(b=(b_1,\ldots,b_8)\) admissible if
+\(\sum_k g_k b_k\le\lambda_9\) for every APPT list. Put
+\(D_r=P_\psi^\Gamma+rC^\Gamma\) for a conditional \(C\) of trace
+one. We seek one admissible list such that for all indicated ranks
+\(k\) and every rank-\(k\) orthogonal projection \(P\),
+\begin{equation}\label{eq:simultaneous}
+                   -\tr(PD_r)<(1+r)b_k .
+\end{equation}
+
+\begin{lemma}[Admissible lists]\label{lem:admissible}
+The negative partial sums of any permutation of \eqref{eq:pure}
+for a unit triple are admissible. So is the list
+\[
+        (x,x+y,x+y+z,x+y+z-c,x+y-c,x-c,x-b-c,a-1)
+\]
+for a positive semidefinite trace-one matrix
+\(\left(\begin{smallmatrix}a&x&y\\x&b&z\\y&z&c\end{smallmatrix}\right)\)
+over \(\R\). For each of the three pairs of Lemma~\ref{lem:forms}
+take the two weights
+\[
+ \ell_1=(1-s_i s_j/d_s)(U_0+V_0),\qquad \ell_2=L/d_s .
+\]
+For conditional \(C\) of trace one the six weights give a convex
+combination of any six admissible lists.
+\end{lemma}
+
+\begin{proof}
+The first assertion is \cite[Corollary~1]{Hil} after summation by
+parts. For the second,
+decompose the real matrix into unit outer products with convex
+weights. On each such product use the order
+\((-x,-y,-z,c,z,y,b,x,a)\), which is a pure partial-transpose
+spectrum even with signed coordinates \cite[Lemma~2]{Hil}.
+Finally, on the diagonal
+sector \(\sum dd^\dagger=d_s I-P_\zeta\). Since \(C\zeta=0\),
+the nonnegative weights sum to \(\tr C\).
+\end{proof}
+
+\begin{lemma}[Polynomial matrix test]\label{lem:bernstein}
+Consider a symmetric polynomial matrix on a square whose scalar
+multipliers are interpolated bilinearly from its vertices. Positive
+definiteness of all coefficient matrices in the tensor product
+Bernstein basis implies positive definiteness throughout the closed
+square. The test may be made with integers for rational data.
+\end{lemma}
+
+\begin{proof}
+Let \(A(x,y)\) be the interpolated matrix. For each fixed nonzero
+real vector \(u\), apply the Bernstein enclosure
+\cite[Sec.~2, Eq.~(5)]{NGSM} to \(u^T A(x,y)u\).
+Its coefficients \(u^T A_{ij}u\) in this basis are positive.
+
+\step{Integer calculation}
+For \(B_{k,n}(x)=\binom nk x^k(1-x)^{n-k}\), the conversion used in
+\code{axis} is \cite[Sec.~2]{NGSM}
+\[
+             x^j=\sum_{k=j}^n\frac{\binom kj}{\binom nj}B_{k,n}(x).
+\]
+Multiplication by \(1-x\) or \(x\) raises the degree by one and
+sends \(k\) to \(k\) or \(k+1\) with factor \((n+1-k)/(n+1)\)
+or \((k+1)/(n+1)\), respectively. For the coordinate
+\((a+hx)/N\), the function \code{axis} clears
+\((n+1)N^n\lcm_{0\le j\le n}\binom nj\). Apply this on both axes.
+
+\step{Positivity}
+For orders one and two use leading minors. In order \(m>2\),
+scale down by a power of two if needed, round the entries down and
+subtract \(mI\). This gives a lower matrix in semidefinite order,
+since the rounding error has Hilbert--Schmidt norm at most \(m\).
+At each positive pivot take the Schur complement and repeat the
+lower rounding in the smaller dimension. If inconclusive, return
+to the original integer matrix. Replace entries in the remaining
+block by
+\[
+             (a_{ii}a_{jk}-a_{ij}a_{ik})/d
+\]
+with \(d\) the preceding positive pivot, initially one. Check each
+division is exact. This is fraction-free
+elimination \cite{Bareiss}. The updates are positive multiples of
+the Schur complements, so positive pivots suffice.
+\end{proof}
+
+\begin{lemma}[Simultaneous certificates]\label{lem:tables}
+For \(K\) in \eqref{eq:norm-cert} the form
+\(K(\tr C)^2-\tr C^2\) is strictly positive on nonzero conditional
+forms in the stated region. For each row below, \eqref{eq:simultaneous}
+holds throughout the indicated interval of \(p\), provided \(C\) is
+conditional of trace one and \(D_{r_0}\) is block positive. The
+column \(N\) gives the grid denominator.
+\[
+ \begin{array}{lcccccl}
+ \text{Table}&k&p&r_0&r&N&\text{List}\\ \hline
+ \text{six}      &1\text{--}6&[.333,.820]&0&.30 &64 &\text{fixed}\\
+ \text{eight}    &1\text{--}8&[.700,.750]&0&.20 &64 &\text{pure}\\
+ \text{strip}    &1\text{--}8&[.750,.770]&0&.20 &64 &\text{pure}\\
+ \text{adaptive} &1\text{--}8&[.333,.700]&0&.25 &64 &\text{weighted}\\
+ \text{outer}    &1\text{--}8&[.700,.770]&.20&.25&64&\text{weighted}\\
+ \text{ext1}     &1\text{--}8&[.770,.856]&.115&.17&128&\text{weighted}\\
+ \text{ext2}     &1\text{--}8&[.770,.878]&0&.115&128&\text{weighted}\\
+ \text{ext3}     &1\text{--}8&[.770,.803]&.17&.21&128&\text{weighted}
+ \end{array}
+\]
+The fixed list is given by the normalized triple proportional to
+\((50,47,16)\).
+\end{lemma}
+
+\begin{proof}
+\step{Projection forms}
+Write \(\tau=\tr C,\ Q_s=P_\zeta^\Gamma,\ Y=k\tau I+9D^\Gamma\)
+for an arbitrary traceless Hermitian \(D\). On the inputs in question
+\(\tau=1,\ D=(P-kI/9)^\Gamma\), so \(Y=9P\).
+The function \code{values} in \code{prefixes.py} uses the following
+order, starting with index zero.
+
+\begin{itemize}
+\item Entries \(0\)--\(17\) are the first 18 forms of
+Lemma~\ref{lem:forms} in the order given above.
+\item Entries \(18\)--\(26\) are diagonal entries \(0,1,2,4,5,8\)
+and the real parts at \((1,3),(2,6),(5,7)\) of
+\((Y^2-9\tau Y)/81\), numbering \(ij\) by \(3i+j\).
+These vanish on the inputs.
+\item Entry \(27\) is
+\(-\tr[Y(\tau Q_s+r d_s C^\Gamma)]/9\).
+Entries \(28\)--\(72\) are the 45 products with repetition from
+the nine linear forms obtained by listing \(U_0,V_0,L\) for each
+pair in turn.
+\item For \code{outer} and \code{ext1} through \code{ext3}, let
+\(A=\tau Q_s+r_0d_s C^\Gamma\), block positive on the inputs.
+Append the nine principal minors of order two in the three diagonal
+row blocks. For \(i<j,\ i\le k'<l\) put
+\(a=ik',\ b=il,\ c=jk',\ d=jl\). Append for \(h=1,4,16,64\)
+the 28 forms
+\[
+ (1+h/8)A_{aa}A_{dd}+(1+8/h)A_{bb}A_{cc}
+                    -|A_{ad}|^2-|A_{bc}|^2 .
+\]
+They are nonnegative by \eqref{eq:product-test} and the arithmetic
+and geometric mean inequality.
+\end{itemize}
+After these 73 or 110 entries append \(-(1+r)\tau^2d_s\) for the
+fixed and pure lists or the six forms \(-(1+r)\tau d_s\ell_i\)
+for the weighted lists, numbering the weights successively.
+Entry 27 plus the appended terms times the respective list entries
+is \(d_s[-\tr(PD_r)-(1+r)b_k]\) on the inputs.
+
+\step{Coordinates and symmetries}
+Let \(E\) have columns numbered \(3i+j=1,\ldots,8\), equal to
+\(e_{ij}\) for \(i\ne j\) and \(e_{ii}-s_i e_{00}\) otherwise.
+They form a basis of \(\psi^\perp\), so write \(C=EHE^\dagger\)
+with \(H\) Hermitian. For the flip \(F_0\) let
+\(\mathcal J(X)=F_0 X^T F_0\). Average the forms before and after
+applying \(\mathcal J\) to \(C,D\). It preserves the hypotheses,
+the targets and the weights and takes \(Y\) to \(F_0YF_0\).
+In the norm calculation use the sum in place of the average.
+
+The forms are invariant under complex conjugation and under
+\(T\otimes\bar T\) for diagonal unitary \(T\). Indeed in the cofactor
+expansion the phases cancel, and \(Y\) transforms by \(T\otimes T\).
+The weight at entry \((3i+j,3k+l)\) of \(H,D\) is
+\((\delta_i-\delta_j)-(\delta_k-\delta_l)\) for coordinate vectors
+\(\delta_i\). Phase averaging separates weights up to sign. Conjugation
+separates the real and imaginary entries. At nonzero weight a phase
+rotation by \(i\) and by \(-i\) on its opposite identifies the two
+real blocks up to signs and commutes with \(\mathcal J\). At weight
+zero retain both blocks.
+
+For the norm test take units \(E_{ij}+E_{ji}\) and the extra direction
+\(\mathrm{i}(E_{48}-E_{84})\), where \(\mathrm{i}^2=-1\).
+The 11 block sizes in increasing order are
+\[
+                      1,1,1,1,2,2,2,6,6,6,9 .
+\]
+For the projection test use Hermitian units, omitting the last
+diagonal unit of \(D\) and subtracting it from the others on its
+diagonal. Split further into nonzero sums and differences of orbit
+representatives and their images under \(\mathcal J\). Mixed terms
+vanish in the average and on either parity space each original
+quadratic equals its average. The 18 sizes are
+\[
+            14,6,7,7,2,7,7,2,2,2,2,7,7,2,2,2,4,2 .
+\]
+Counting nonzero weights twice gives \(64+80\) dimensions.
+Omitting \(\mathrm{i}\) from the stored imaginary basis reverses the sign
+of ordinary quadratic products and leaves squared moduli and real
+Hilbert--Schmidt pairings unchanged.
+
+Polarization gives twice each symmetric coefficient matrix.
+Clear denominators by \(5400\) for the norm and by
+\(\lcm(5400,81,9m,8m_0^2)\) for projections, with \(m,m_0\) the
+denominators of \(r,r_0\) as stored. Expansion checks the total
+degrees are at most eight.
+
+\step{Coverage}
+The first two integers in each table of \code{multipliers.py}
+count squares and vertices. A square \((a,c,h)\) represents
+\((v,w)=(a+hx,c+hy)/N\), \(0\le x,y\le1\).
+For the fixed list squares and vertices also carry a rank.
+At each rank include every elementary grid cell with lower indices
+\(i\ge j\) whose two extreme corner values of \(v^2+w^2\) bracket
+or meet the desired interval. This covers the ordered region by
+taking floor indices capped at \(N-1\). The programs check that
+the supplied squares cover all these cells.
+
+\step{Multipliers}
+For \code{norm368} and \code{norm402} the grid denominator is 64.
+From the norm target subtract the 69 forms with nonnegative vertex
+multipliers in units of \(10^{-7}\). For projections each vertex
+has one list or six lists as in Lemma~\ref{lem:admissible}, and
+integers \(q_j\) for the 73 or 110 entries at each rank. Check
+\(q_{27}>0\) and \(q_j\ge0\) except possibly at \(18\)--\(26\).
+The pure lists use ordered triples normalized by squared length.
+For weighted lists check the six real matrices by leading minors
+and divide by trace. Let \(T\) be the product of the list denominators.
+Use \(-Tq_j\) on the original forms and \(-Tq_{27}\) times the
+corresponding list entry on each appended form.
+
+Interpolate the full coefficient vectors bilinearly. Except for the
+fixed list, all ranks use the same square and vertices, and the code
+checks that \(Tq_{27}\) is common to all ranks at each vertex.
+Thus the interpolated list is a convex combination with weights
+proportional to \(\omega_i T_i q_{27,i}\), where \(\omega_i\)
+are the four bilinear weights. The six \(\ell_i\) are evaluated at
+the point itself. On overlaps choose one square for all ranks.
+For the fixed list every square uses the same triple. In either
+case the resulting list is admissible and independent of rank.
+
+\step{Calculation}
+Apply Lemma~\ref{lem:bernstein} using the two coordinate degrees
+of each block before interpolation. If necessary repeat the entire
+group of blocks of those degrees at \((8,8)\).
+The two norm calculations in \code{bernstein.py} use 115 and 63
+squares and give \(38\,640\) and \(21\,168\) positive definite
+matrices. The eight rows in \code{prefixes.py}, in table order, give
+\[
+ 141\,488,\quad115\,776,\quad111\,488,\quad703\,580,\quad
+ 624\,704,\quad661\,024,\quad365\,320,\quad479\,424 .
+\]
+For the norm, adding back the nonnegative forms proves strict
+positivity away from zero. For projections the input is nonzero
+since \(\tau=1\). If \eqref{eq:simultaneous} failed, entry 27 and
+the appended terms together would contribute a nonpositive number.
+All remaining contributions are nonpositive as well, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:norm-cert}]
+Apply Lemma~\ref{lem:tables} to \(C\ne0\). At zero equality holds.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:projection}]
+We have \(0<\mu<1\) by \(t<1\). Set
+\(C=(U^\Gamma-\mu P_\psi)/(1-\mu)\). Then \(C\) is conditional
+of trace one and \(D_\eta=U/\mu\). For \(0\le r_0\le\eta\le r\),
+\(D_{r_0}\) is block positive by interpolation. The eight rows of
+Lemma~\ref{lem:tables} cover \eqref{eq:projection} with these
+restrictions. For the initial spectral projections of \(\rho\),
+\[
+ \rho=\lambda_9 I+\sum_k g_k P_k,\qquad
+ \tr(D_r\rho)>(1+r)\left(\lambda_9-\sum_k g_k b_k\right)\ge0 .
+\]
+Here \(G\ne\varnothing\) gives strictness. Since
+\(\tr(P_\psi^\Gamma\rho)\ge0\) and \(\eta>0\), interpolation gives
+\(\tr(U\rho)>0\), contrary to \eqref{eq:contact}.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:rank-five}]
+For \(\mu<1\) use the same \(C\) and write
+\[
+ U=\tfrac{13\mu-10}{3}P_\psi^\Gamma
+                      +\tfrac{10(1-\mu)}3 D_{.30}.
+\]
+Use the fixed list at rank five, where \(b_5=2894/4965\).
+At \(\mu=1\) we have \(U=P_\psi^\Gamma\) by \eqref{eq:basic}.
+For the pure term take the normalized Schmidt triple \(x,y,z\)
+of \(\psi\). By Lemma~\ref{lem:order} the largest negative rank-five
+pairing is
+\[
+ xy+xz-z^2\le h(y^2+z^2)+x^2/(4h)+x^2/(4+4h).
+\]
+Use \(x^2=p\) and \(h=.54,.5851\). At the latter value the coefficient
+of \(p\) after substitution is negative.
+\end{proof}
+
+\section{Estimates at a top eigenvector}\label{sec:conditional}
+
+In Schmidt coordinates write a unit vector as
+\[
+ X=\sqrt p\,e_{00}+\sqrt q\,V,\qquad q=1-p,\quad
+ g=\sqrt{q/p},\qquad V=\beta e_{11}+\gamma e_{22},\quad
+ \beta^2+\gamma^2=1 .
+\]
+Here \(p\) is the largest squared Schmidt coefficient and
+\(\beta,\gamma\ge0\). Take \(V=e_{11}\) if \(p=1\). Use the two
+arms and the corner of Lemma~\ref{lem:product-test}.
+
+\begin{lemma}[Leading product]\label{lem:product}
+If \(X\) is an eigenvector of \(U\) or \(U^\Gamma\) at \(m>0\),
+both \(K_j\) of Section~\ref{sec:fourth} have largest eigenvalue
+at least \(m^2p\). The leading product has expectation at least
+\begin{equation}\label{eq:product}
+       z=mp-(1-m)q\,h/(1-h),\qquad h=\max\{1/3,\sqrt{pq}\}.
+\end{equation}
+Conjugate the second factor when passing between \(U\) and
+\(U^\Gamma\). A nonnegative product lower bound \(z\) also gives
+\(k=z^2\) on both parties in \eqref{eq:fourth}.
+\end{lemma}
+
+\begin{proof}
+Use the spectral decomposition of the square and
+Lemma~\ref{lem:basic}. The last assertion follows by squaring the
+product expectation and applying Cauchy--Schwarz.
+
+For \eqref{eq:product} assume \(p,m<1\), since the endpoint cases
+follow directly from \eqref{eq:basic}. Remove \(mP_X\) and divide
+by \(1-m\). Let \(a,b,c\) be the traces of this conditional form on
+\(\xi=\sqrt q\,e_{00}-\sqrt p\,V\), the arms and the corner orthogonal
+to \(V\). They sum to one. We have \(b,c\ge0\), since \(I_4-P_V\)
+is PPT by \eqref{eq:pure}, hence separable by
+Theorem~\ref{thm:two-row}. Its product decomposition lies in
+\(V^\perp\).
+
+If \(\beta\gamma>0\), put \(k=1/(\beta\gamma)\). Decompose
+\(I_4+kP_V\) by taking \(k\) times the phase average of
+Lemma~\ref{lem:phase} and the two diagonal products \(e_{11},e_{22}\).
+If \(\beta\gamma=0\), take any \(k\ge2\) and include also the two
+off-diagonal products. To each product \(u\otimes v\) in this
+decomposition append leading coordinates of equal magnitude with
+product \(-g\langle V,u\otimes v\rangle\). Average over opposite
+changes of their phases. These products are perpendicular to \(X\)
+and their part outside the arms is
+\[
+ (I-P_V)(u\otimes v)-\langle V,u\otimes v\rangle\xi/\sqrt p .
+\]
+The summed average has blocks \(I_4-P_V,\ (1+k)/p\) on the corner
+orthogonal to \(V\) and on \(\xi\), respectively, and
+\(g(1+k)\diag(\beta,\gamma)\) on each arm. Indeed the phase products
+have overlap one with \(V\), and the diagonal products have overlaps
+\(\beta,\gamma\). Pairing now gives
+\[
+ 0\le c+(1+k)a/p+g(1+k)b,\qquad
+ a\ge-pc/3-\sqrt{pq}\,b\ge-h(1-a).
+\]
+The original product expectation is \(mp+(1-m)qa\).
+\end{proof}
+
+\begin{lemma}[Blocks at the leading product]\label{lem:physical}
+Let \(W\) be block positive with top eigenvalue one at \(X\) and
+\(\tr W=1+e\). In the notation of Lemma~\ref{lem:product-test} set
+\(b=\tr(A+B),\ c=\tr C,\ U_0=\sqrt{\tr A\tr B}\). Then
+\begin{equation}\label{eq:physical}
+ \hs{J}^2\le bc,\qquad
+ \|D\|+\hs{H}\le\sqrt{ac}+U_0,\qquad |a-p|\le qe .
+\end{equation}
+On the diagonal sector perpendicular to \(X\) the compression of
+\(W\) lies between \(-eI\) and \(eI\), and \(b\le2e\).
+\end{lemma}
+
+\begin{proof}
+Apply the first bound of \eqref{eq:basic} to the blocks joining
+each arm to the corner and sum the squares. For the second bound
+choose an orthonormal basis \(v_j\) equalizing \(\|Hv_j\|^2\)
+and \(\|D_{\rm mat}\bar v_j\|^2\), where \(D_{\rm mat}\) is the
+coefficient matrix of \(D\). For each \(j\) choose an orthonormal
+basis of \(u\)'s equalizing the coordinate moduli of both outputs.
+Both choices follow from Lemma~\ref{lem:balance} after subtracting
+the means. Each left side of \eqref{eq:product-test} is now half
+the desired sum. The four products are an orthonormal basis. Take
+Euclidean norms and use the triangle inequality on the right.
+
+Let \(W_0\) be the compression to the diagonal sector and let \(Z\)
+be diagonal with
+\[
+       Z_{ii}=\tfrac12\sum_{j\ne i}(W_{ij,ij}+W_{ji,ji}) .
+\]
+Use the phase average of Lemma~\ref{lem:phase} at an arbitrary
+diagonal vector with entries \(z_i\), absorbing their phases into
+one factor. Since \(2|z_i z_j|\le |z_i|^2+|z_j|^2\),
+\(W_0+Z\ge0\). Its trace is \(1+e\) and its expectation on \(X\)
+is at least one. Thus \(W_0\le eI\) on the perpendicular sector.
+Also \(1\le\tr W_0+\tr Z/2\). Indeed evaluate at \(X\), applying
+\eqref{eq:product-test} to each pair of coordinates. The terms
+\(\sqrt{W_{ii,ii}W_{jj,jj}}\) together with the diagonal terms give
+at most \(\tr W_0\) by Cauchy--Schwarz. Each product of two Schmidt
+coefficients is at most \(1/2\). Hence \(b\le\tr Z\le2e\) and
+\(Z\le eI\). This gives the lower bound on the perpendicular sector.
+Projecting \(e_{00}\) onto that sector proves \eqref{eq:physical}.
+\end{proof}
+
+\step{Coordinates for a conditional form}
+Put \(R=(I+g^2P_V)^{1/2}\). Identify \((u,Rz)\) isometrically with
+\((-gV^\dagger z,u,z)\) in \(X^\perp\), in the order \(00\), arms,
+corner. For a conditional form \(K\) write
+\[
+ K|_{X^\perp}=
+ \begin{pmatrix} A&H^\dagger&J_A\\ H&B&J_B\\
+ J_A^\dagger&J_B^\dagger&S\end{pmatrix},\quad
+ J=\binom{J_A}{J_B},\qquad C=RSR,\qquad J'=JR .
+\]
+Keep \(b,U_0\) as above and put
+\[
+ c=\tr S,\quad s=V^\dagger SV,\quad h=\hs{H},\quad
+ z=2gU_0,\qquad \tau=c+g^2s+z .
+\]
+For a matrix \(H\) let \(H^\natural\) be the vector with coefficient
+matrix \(H\) and write \(F_H=(P_{H^\natural})^\Gamma\).
+
+\begin{lemma}[Conditional blocks]\label{lem:blocks}
+For any \(g\ge0\) and unit \(V\) in the corner one has
+\(A,B\ge0,\ 0\le z\le gb,\ s\le c\) and
+\begin{equation}\label{eq:blocks}
+ \begin{aligned}
+ 2gh&\le\tau,\qquad \hs{J'}^2\le b(\tau+2gh),\\
+ \hs{S}^2&\le\tau^2-z(1+g^2)s-g^2(2+g^2)s^2 .
+ \end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The arms consist individually of products. For \(s\le c\) use
+\(I_4-P_V\) as in Lemma~\ref{lem:product}. Local changes of basis
+allow arbitrary \(V\).
+
+For \(y=u\otimes v\) in the corner set
+\begin{align*}
+ a&=v^\dagger Av,\quad d=u^\dagger Bu,\quad
+ D=gV^\dagger y,\quad H_0=u^\dagger Hv,\\
+ C_0&=y^\dagger Cy,\qquad
+ j_1=v^\dagger J_A R y,\qquad j_2=u^\dagger J_B R y .
+\end{align*}
+Testing products with leading coordinates \(\xi\eta=-D\) gives
+\[
+ C_0+a|\xi|^2+d|\eta|^2+
+          2\Re(\xi\bar\eta H_0+\bar\xi j_1+\bar\eta j_2)\ge0 .
+\]
+Average over simultaneous sign changes and minimize to obtain
+\(C_0+2|D|\sqrt{ad}\ge2|D||H_0|\). Moreover
+\[
+              |j_1|^2\le a(C_0+2|D|\sqrt{ad}+2|D||H_0|)
+\]
+and similarly for \(j_2,d\). To see this, put \(l=|D|\sqrt{ad}>0\)
+and choose \(|\xi|=t_0\sqrt{l/a},\quad
+|\eta|=t_0^{-1}\sqrt{l/d}\). Minimize the linear real part by the
+phase. For \(t_0>1\), at \(t_0\) or its reciprocal its magnitude
+is at least
+\[
+       \sqrt l(t_0-t_0^{-1})\max\{|j_1|/\sqrt a,|j_2|/\sqrt d\}
+\]
+by the reverse triangle inequality. Bound the other real part above
+by \(|D||H_0|\) and minimize the quadratic in
+\(\sqrt l(t_0-t_0^{-1})\). At \(D=0\) set either scalar to zero
+and vary the other. Zero arm diagonals follow by adding a positive
+multiple of the identity to the arms and taking limits.
+
+The product expectation of \(F_H\) is \(|H_0|^2\). Put
+\[
+ E=C+gU_0P_V+(g/U_0)B\otimes A,\qquad
+ E'=E+ghP_V+(g/h)F_H ,
+\]
+omitting paired corrections with zero denominator. By the arithmetic
+and geometric mean inequality \(E\) is block positive of trace
+\(\tau\). Its expectation at \(y\) dominates \(2|D||H_0|\).
+Use the balanced bases of Lemma~\ref{lem:physical} for \(V,H\)
+and sum to get \(2gh\le\tau\). The two bounds on \(j_1,j_2\)
+show that each arm with the corner \(E'\) and the corresponding
+coupling in \(J'\) gives a block-positive form. Apply
+\eqref{eq:basic} as in Lemma~\ref{lem:physical}.
+
+Finally put \(F=B\otimes A\). We have \(\tr(EF)\ge0\),
+\(\hs{F}\le U_0^2\) and \(\hs{E}\le\tau\). Expanding
+\[
+          \hs{E-(g/U_0)F}^2=\hs{C+gU_0P_V}^2
+\]
+gives \(\hs{C}^2\le\tau^2-z(1+g^2)s\). Use \(C=E\) if
+\(U_0=0\). Expanding \(\hs{RSR}^2\) and using
+\(\|SV\|^2\ge s^2\) gives \eqref{eq:blocks}.
+\end{proof}
+
+\begin{lemma}[Elementary norm bounds]\label{lem:elementary}
+For a trace-one conditional form \(K\) and \(0<g\le.715\),
+\begin{equation}\label{eq:elementary}
+ \begin{gathered}
+ \tr K^2\le\max\{3,A_*,B_*,L_*\},\\
+ A_*=2+(g^2+g^{-2})/2,\qquad B_*=1+4g+g^2,\qquad
+ L_*=(1+g^2)(4+g+g^{-1})/2 .
+ \end{gathered}
+\end{equation}
+For \(g\ge.42\) the bound \(4.93\) holds. For \(p<1\) we may
+also use \(4.62\) if \(p\le.83\) and \(\max\{4.62,A_*\}\) otherwise.
+\end{lemma}
+
+\begin{proof}
+We have \(c=1-b\ge-gb/(1+g^2)\) since
+\(0\le\tau\le(1+g^2)c+gb\). Using \(\hs{J}\le\hs{J'}\) and
+\eqref{eq:blocks} gives
+\begin{align*}
+ \tr K^2&\le b^2-z^2/(2g^2)+4b\tau+(1+1/(2g^2))\tau^2\\
+         &\qquad -z(1+g^2)s-g^2(2+g^2)s^2 .
+\end{align*}
+For \(g\ge.25\) or \(c\ge0\) the derivative in \(s\) is at least
+\(4bg^2+(1-g^2)c\ge0\). Put \(s=c\). The derivative in \(z\) is
+\(4b+(2+g^2+g^{-2})c+2z\ge0\), using \(z\ge-(1+g^2)c\) if
+\(c<0\). At \(z=gb\) the bound becomes
+\[
+                      A_*c^2+2L_*bc+B_*b^2 .
+\]
+For \(b\le1\) the coefficients \(c^2,2bc,b^2\) sum to one.
+For \(b\ge1\) the derivative at one is \(2(B_*-L_*)\le0\), so
+the quadratic takes its maximum at an endpoint. At
+\(b=(1+g^2)/(1+g^2-g)\) its value is
+\((1/2+g^2/(1+g^2)^2)b^2\le3\).
+
+If \(g<.25,\ c<0\), use \(\tau\le z,\ h\le U_0\) and complete the
+square in the last two terms of \eqref{eq:blocks}. Their sum is at
+most \(.17b^2\). This gives
+\((1+4g+g^2+.17)b^2<4.62<A_*\).
+Finally \(v^2+w^2=g^2\) in Lemma~\ref{lem:norm-cert}. Use it
+from \(g=.715\) onwards. On the remaining intervals use convexity
+of \(A_*,B_*,L_*\) and \(B_*,L_*\le A_*\) below \(.25\).
+The rational endpoint comparisons for \eqref{eq:elementary}
+are in \code{constants.py}.
+\end{proof}
+
+\begin{lemma}[Block-positive extensions]\label{lem:extensions}
+Suppose \(K\) is conditional of trace one and \(P_X+eK\) is block
+positive with top eigenvalue one. For each row \((a,A,e,k)\)
+below, \(a\le g\le A\) implies \(\tr K^2\le k\). All entries are in
+thousandths, so the first triple means \(g\ge.380,\ e=.210,\ k=4.450\).
+Read down each group. The first two give \((a,e,k)\) with no
+upper restriction on \(g\).
+\[
+ \begin{array}{rrr|rrr|rrrr}
+ a&e&k&a&e&k&a&A&e&k\\ \hline
+ 380&210&4450 & 300&270&4800 & 500&675&250&4100\\
+ 337&240&4540 & 290&260&4800 & 500&650&250&4000\\
+ 345&285&4200 & 270&270&4900 & 475&620&250&3990\\
+ 320&340&4200 & 265&250&4980 & 500&600&250&3950\\
+ 340&300&4130 & 285&210&5200 & 500&590&250&3850\\
+ 350&315&4080 & 260&185&5900 & 500&720&290&4150\\
+ 335&330&4140 & 248&205&5600 & 500&688&290&3950\\
+ 330&350&4100 & 250&260&5000 & 500&665&270&3970\\
+ 300&360&4220 & 258&280&4850 & 500&702&310&3940\\
+ 300&320&4400 & 250&290&4800 & 500&695&325&3860\\
+ 380&260&4330 & 260&240&5200 & 380&715&150&4740\\
+ 375&275&4280 & && & &&&
+ \end{array}
+\]
+In particular, for a top eigenvalue \(0<m<1\) of \(U\) or
+\(U^\Gamma\) and corresponding vector \(X\), subtract \(mP_X\)
+and divide by \(1-m\). The resulting \(K\) satisfies the extension
+hypothesis for \(0<e\le(1-m)/m\).
+\end{lemma}
+
+\begin{proof}
+The last assertion follows by interpolation with \(P_X\).
+In the first two groups it suffices to check \(g\le.715\), since
+\eqref{eq:norm-cert} applies beyond that point and \(k\ge4.02\).
+
+Apply Lemma~\ref{lem:physical} to \(P_X+eK\). In the conditional
+coordinates above this gives \(-1\le s\le1,\ 0\le b\le2\).
+Put
+\[
+ \Delta=q(1-es),\qquad c'=c+\Delta/e,\qquad \tau_0=c+g^2s .
+\]
+In the original coordinates the leading entry, arm trace, corner
+trace and coupling are \(1-\Delta,eb,ec',eJR^{-1}\).
+The corner column has norm at least \(\Delta/g\) by the eigenvector
+equation. Thus \eqref{eq:physical} and \eqref{eq:blocks} give
+\begin{align*}
+ h-U_0&\le j=\min\left\{\frac{\sqrt{(1-\Delta)ec'}-\Delta/g}{e},
+                                   \frac{\tau_0}{2g}\right\},\\
+ \hs{J}^2&\le bJ_*,\qquad
+ J_*=\min\left\{\tau+2gh,(1+g^2)c',
+         \frac{(1+g^2)c'+\tau+2gh}{2+g^2}\right\}.
+\end{align*}
+For the third option use
+\(R^2+(1+g^2)R^{-2}=(2+g^2)I\). Since the arm contribution is
+at most \(b^2+2(h^2-U_0^2)\), we obtain
+\begin{equation}\label{eq:extensions}
+ \begin{aligned}
+ \tr K^2&\le b^2+2bJ_*+2j^2+4jU_0+(\tau_0+2gU_0)^2\\
+        &\qquad -2gU_0(1+g^2)s-g^2(2+g^2)s^2 .
+ \end{aligned}
+\end{equation}
+
+\step{Interval check}
+For \eqref{eq:extensions} the function \code{bnd} in
+\code{conditional.py} covers
+\((g,b,s)\in[a,A]\times[0,2]\times[-1,1]\) at scale \(10^8\).
+Intersect with \(s\le1-b\). Use monotonicity of \(g/(1+g^2)\)
+for \(\Delta/g\), signed endpoint bounds for \(\tau_0\), and the
+appropriate denominator according to the sign of the numerator in
+\(\tau_0/(2g)\). Negative upper bounds for \(c',\tau,h\) exclude
+the box.
+
+Use upper bounds for \(j,h,J_*\), with \(h\le j+b/2\). With \(j\)
+now its upper bound, \(U_0+j\ge0\), and in the square replace
+\(\tau_0+2gU_0\) by its positive part. The remaining expression
+is convex in \(U_0\) on \([\max(0,-j),b/2]\). At \(b/2\) use
+\(2j(j+b)\) and bound the square and linear term at the endpoints
+of \(0\le z\le\overline{g}\overline{b}\). These estimates cover zero as well
+when \(j\ge0\). For \(j<0\) the other endpoint uses \(-2j^2\)
+and \(0\le z\le-2\overline{g} j\). Subtract a lower bound on
+\(g^2(2+g^2)s^2\). By Lemma~\ref{lem:interval}, subdivision proves
+all rows. The last row of the third group is called from
+\code{tilts.py}, the other 33 from \code{conditional.py}.
+\end{proof}
+
+\section{Comparison at the largest eigenvalue}\label{sec:comparison}
+
+Let \(m\) and \(V_0\) denote the mean and the sum of squared
+deviations of \(\lambda_1,\ldots,\lambda_8\). Put
+\(\epsilon=(1-M)/M\). At a contact \(\epsilon>0\), and \(V_0>0\)
+since equal first eight entries would give positive pairing.
+
+\begin{theorem}[Comparison with a pure partial transpose]\label{thm:comparison}
+There is no contact satisfying a row of the following table and
+\begin{equation}\label{eq:comparison}
+        m\ge A_1\sqrt{V_0},\qquad
+        m+\lambda_9/\epsilon\ge A_0\sqrt{V_0}.
+\end{equation}
+Take \(A_0\) to be the maximum of the last two entries in its row.
+\[
+ \begin{array}{c|c|c|cc}
+ \text{Row}&\epsilon&A_1&\multicolumn{2}{c}{A_0}\\ \hline
+ 0&(0,.375]&1.202&2.220&\sqrt{2/(3\epsilon)}\\
+ 1&[.090,.210]&1.150&2.400&1.150+.160/\epsilon\\
+ 2&[.100,.300]&1.160&2.240&1.160+.180/\epsilon\\
+ 3&[.150,.375]&1.144&2.150&1.144+.221/\epsilon\\
+ 4&[.210,.375]&1.300&2.080&1.300+.190/\epsilon
+ \end{array}
+\]
+In particular every contact satisfies \(4\lambda_9>\lambda_8\).
+\end{theorem}
+
+\begin{lemma}[The first eight eigenvalues]\label{lem:variance}
+If a contact satisfies \(4\lambda_9\le\lambda_8\), then it satisfies
+row zero of Theorem~\ref{thm:comparison} and \eqref{eq:comparison}.
+\end{lemma}
+
+\begin{proof}
+Scale to \(\lambda_8=1,\ \lambda_9=d^2,\ 0<d\le1/2\).
+Since \(8\in G\), by \eqref{eq:prefix} the number \(M=1+N_8\)
+is a convex average of \(1/(1+v^2+w^2)\) at the active kernels.
+Hence \(\epsilon\) lies between the extreme values of \(v^2+w^2\).
+For an active test \(\sigma\), with \(C=\lambda_3-\lambda_5\),
+the kernel equations give
+\[
+ d^2=\lambda_\sigma v^2+\lambda_4w^2-Cvw,\qquad
+ 2\lambda_4w=\lambda_2-\lambda_{13-\sigma}+Cv\ge C(1+v).
+\]
+Thus
+\(d^2\ge v^2+(1-v)w^2/(1+v)\ge(v^2+w^2)/(1+v)\)
+and \(v\le d\). It follows that
+\(\epsilon\le d^2(1+d)\le.375\).
+At a kernel maximizing \(v^2+w^2\), use
+\(2vw\le v^2+w^2,\ 2(w^2-vw)\ge(1-\sqrt2)(v^2+w^2)\) and
+\(\lambda_4\ge\lambda_7+g_4\). We obtain
+\(\lambda_9/\epsilon\ge\lambda_7-g_3/2-.20711g_4\).
+It suffices to show
+\begin{equation}\label{eq:variance}
+ \begin{aligned}
+ m&\ge1.202\sqrt{V_0},\qquad V_0\le6d^2m,\\
+ m+\lambda_7-g_3/2-.20711g_4&\ge2.22\sqrt{V_0}.
+ \end{aligned}
+\end{equation}
+Indeed \(m+d^2/\epsilon\ge2d\sqrt{m/\epsilon}\).
+
+\step{Two polytopes}
+Let \(z_i=g_i/d\) for \(i\le7\) and let \(a,v_0\) be the mean
+and sum of squared deviations of \(\sum_{i=j}^7z_i\),
+\(1\le j\le8\). Then \(m=1+da,\ V_0=d^2v_0\).
+Put \(y_i=z_i\) except \(y_7=(1-d)z_7\). Evaluate \(M_7\)
+at \((1,d,0)\) and \(M_6\) at \((1,.88d,.58d)\). On division
+by \(2d^2\) we get
+\[
+ y\ge0,\quad\sum_i y_i\le2,\quad b(d)\cdot y\le2.1108,
+\]
+\[
+ \begin{aligned}
+ b(d)=\big(&.88,1.46,1.46+.5104d,1.46+.174d,\\
+           &1.46-.3364d,1.46-1.1108d,(.88-1.1108d)/(1-d)\big).
+ \end{aligned}
+\]
+For the bounds with \(\sqrt{V_0}\) increase \(d\) to \(1/2\)
+keeping the first eight eigenvalues fixed. Both test matrices
+increase. By convexity of the norm it suffices to check
+\[
+ 2+a\ge1.202\sqrt{v_0},\qquad
+ 4+a+z_7-z_3/2-.20711z_4\ge2.22\sqrt{v_0}
+\]
+at the vertices with \(b=b(1/2)\).
+
+For \(V_0\le6d^2m\) use the componentwise minima
+\(b=(.88,1.46,1.46,1.46,1.2918,.9046,.6492)\).
+Set \(t_0=1/(1-d)\), so \(z_7=t_0y_7\). The expression
+\[
+                  6[1+(1-1/t_0)a]-v_0
+\]
+is concave separately in \(y\) and \(t_0\). Indeed \(v_0\) is
+the squared norm of an affine function in either variable and
+\(a=a_*+7t_0y_7/8\) with \(a_*\ge0\) independent of \(t_0\).
+Check the vertices at \(t_0=1,2\).
+
+In both polytopes the nonzero vertices are the singletons
+\(y_i=\min(2,2.1108/b_i)\) and the two-entry solutions with both
+constraints tight when \(b_i,b_j\) straddle \(1.0554\). Otherwise
+there is a two-sided variation on the positive coordinates.
+The program \code{variance.py} checks 19 nonzero vertices for each
+polytope by rational squares. The origin satisfies the bounds.
+This proves \eqref{eq:variance}.
+\end{proof}
+
+\step{The aligned eigenvector}
+For the rest of this section suppose \eqref{eq:comparison} and the
+range of \(\epsilon\) in one row hold at a contact. Take the last
+aligned eigenvector \(X\), with \(p,q,g,V\) as in
+Section~\ref{sec:conditional}. Write
+\[
+ W=U/M=P_X+K,\quad \tr K=\epsilon,\qquad
+ \rho=\lambda_9P_X+Y,\quad \lambda_9+\tr(YK)=0 .
+\]
+The operators \(K,Y\) act on \(X^\perp\). In the original blocks
+of \(W\) retain \(a,b,c,U_0,H,J,D\) from Lemma~\ref{lem:physical}
+and put \(h=\hs{H},\ d=\|D\|,\ \Delta=1-a\).
+
+\begin{lemma}[Excess of the arm coupling]\label{lem:excess}
+In rows zero through two \(g<.42\), and in rows three and four
+\(g<.38\). We have \(h>U_0\) and
+\begin{equation}\label{eq:center}
+                    \tr K^2\ge(A_0^2+1/8)\epsilon^2 ,
+\end{equation}
+\begin{equation}\label{eq:aligned}
+ \begin{aligned}
+ |\Delta-q|&\le q\epsilon,\qquad a>.79,\qquad c=\epsilon+\Delta-b,\\
+ g_0&=-gJV,\qquad d+h\le\sqrt{ac}+U_0,\\
+ d&\ge(1-\epsilon)\sqrt{pq},\qquad ac-d^2\le\epsilon-b .
+ \end{aligned}
+\end{equation}
+In particular, with \(x=h-U_0,\ \alpha=x^2/h^2,\ T=\epsilon-x^2\),
+\begin{equation}\label{eq:residual-trace}
+                         T\ge b+2dx .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Center \(Y,K\) on their eight-dimensional space. Cauchy--Schwarz
+gives \((\lambda_9+m\epsilon)^2\le V_0(\tr K^2-\epsilon^2/8)\),
+which proves \eqref{eq:center}. In rows zero through two the lower
+bound for \(\tr(K/\epsilon)^2\) is at least \(5.0534>4.93\).
+Apply Lemma~\ref{lem:elementary}. In rows three and four the bounds
+are at least \(4.7475\) and \(4.4514\), respectively. For
+\(.38\le g\le.715\) use Lemma~\ref{lem:extensions} at
+\((e,k)=(.15,4.74),(.21,4.45)\), respectively, and for larger
+\(g\) use \eqref{eq:norm-cert}.
+
+Lemma~\ref{lem:physical} and \(WX=X\) give \eqref{eq:aligned}.
+In detail, \(D=g(I-C)V,\ \Delta=g^2(1-V^\dagger CV)\).
+By \eqref{eq:basic}, \(V^\dagger CV\le c\). Hence
+\(d^2\ge\Delta(1-V^\dagger CV)\), giving the last inequality.
+Also \(d\ge\Delta/g\) for \(g>0\).
+
+Put \(L=(I-qP_V)^{1/2}=R^{-1}\) in the isometry of
+Section~\ref{sec:conditional}. The arm block of \(K\) is \(P\)
+as in Lemma~\ref{lem:product-test}, the coupling is
+\(J_K=JL^{-1}\) since \(g_0=-gJV\), and the corner \(S\) has
+trace \(\epsilon-b\). For \(s=V^\dagger SV\),
+Lemma~\ref{lem:blocks} gives
+\begin{align*}
+ 2gh&\le\tau=\epsilon-b+g^2s+2gU_0
+                   \le(1+g^2)(\epsilon-b)+gb,\\
+ \hs{J_K}^2&\le\hs{J_K R}^2\le b(\tau+2gh),\\
+ \hs{S}^2&\le\tau^2-2gU_0(1+g^2)s-g^2(2+g^2)s^2 .
+\end{align*}
+If \(h\le U_0\) then \(\hs{P}^2\le b^2\) and
+\(\tau\le1.177\epsilon-.756b\). Completing the square in \(s\)
+bounds the last two terms by \(.17b^2\). Thus
+\(\tr K^2\le1.17b^2+4b\tau+\tau^2<3.1\epsilon^2\)
+by the quadratic check in \code{constants.py}. This contradicts
+\eqref{eq:center}. Finally, square \(d+x\le\sqrt{ac}\) and use
+\eqref{eq:aligned}.
+\end{proof}
+
+\begin{lemma}[Corner approximation]\label{lem:corner}
+For \(S,L\) in the proof of Lemma~\ref{lem:excess} and
+\(\eta=(d+x/4)b/a\),
+\begin{equation}\label{eq:corner}
+ \hs{S-\alpha F_H}\le
+       \frac{T-b+q\epsilon x^2/a+\eta}{p}+\eta+(1+\epsilon)q x^2/a .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+In the isometry of Section~\ref{sec:conditional} a corner vector
+\(z\) represents \((-gV^\dagger Lz,0,Lz)\). Minimizing freely over
+the first scalar instead gives
+\[
+           S=L(C-DD^\dagger/a)L+F_0,\qquad F_0\ge0 .
+\]
+We claim that for some \(Q_0\ge0\) of trace at most \(\eta\),
+\[
+          Z=C-DD^\dagger/a-\alpha F_H/a+Q_0
+\]
+is block positive. Write \(s_1,s_2\) for the moduli on the left of
+\eqref{eq:product-test}, \(y=\sqrt{A_vB_u}\). For \(\alpha<1\),
+\begin{align*}
+ aC_{uv}&\ge(s_1+s_2-y)_+^2\ge(s_1-y)_+^2+(s_2-y)_+^2\\
+ &\ge s_1^2-2s_1y+\alpha s_2^2-\alpha y^2/(1-\alpha).
+\end{align*}
+The arithmetic and geometric mean inequality permits
+\[
+ aQ_0=(U_0/d)DD^\dagger+
+                  [d/U_0+\alpha/(1-\alpha)]B\otimes A .
+\]
+Indeed \(\alpha U_0^2/(1-\alpha)=x^2U_0/(2x+U_0)\le xU_0/2\).
+Omit the paired terms at \(d=0\). If \(U_0=0\), take \(Q_0=0\)
+directly by \eqref{eq:product-test}.
+
+By \eqref{eq:basic}, \(\hs{LZL}\le\tr Z\) and
+\(\tr(LZL)=\tr Z-qV^\dagger ZV\ge p\tr Z\).
+Similarly \(\tr(LF_HL)\ge ph^2\). Thus
+\[
+ \hs{LZL+F_0}\le\tr(LZL+F_0)/p
+          \le(T-b+q\epsilon x^2/a+\eta)/p ,
+\]
+using \(\tr S=\epsilon-b\) and \(q-\Delta\le q\epsilon\).
+The other terms are \(-LQ_0L\) and
+\(\alpha(LF_HL/a-F_H)\). In an eigenbasis of \(L\) the latter
+multiplies the entries of \(\alpha F_H\) by factors between
+\((\Delta-q)/a\) and \(\Delta/a\). Since \(\hs{\alpha F_H}=x^2\),
+this gives \eqref{eq:corner}.
+\end{proof}
+
+\begin{lemma}[The residual pairing]\label{lem:residual}
+For \(0\le r\le1\) put \(\gamma=1-rT/\epsilon\) and
+\[
+ B_r=\begin{pmatrix}
+ 0&\sqrt\gamma(x/h)H^\dagger&0\\
+ \sqrt\gamma(x/h)H&0&0\\
+ 0&0&\alpha F_H
+ \end{pmatrix},\qquad R_r=K-B_r .
+\]
+Then \(T=\tr R_r>0\). A contradiction follows if for some \(r\)
+\begin{equation}\label{eq:residual}
+        \hs{R_r}^2/T^2-1/8<[A_1+(A_0-A_1)r]^2 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The matrix \(\gamma\oplus B_r\) is the partial transpose of the
+outer product on \(\sqrt\gamma\,e_{00}+(x/h)H^\natural\).
+The change from \(X\) and its isometric complement to these
+coordinates is a global unitary. Thus
+\(\gamma\lambda_9+\tr(YB_r)\ge0\) by absolute PPT.
+Also \(\tr B_r=x^2\). If \(T=0\), then
+\eqref{eq:aligned}--\eqref{eq:residual-trace} give \(b=d=q=0\).
+By \eqref{eq:physical} and \eqref{eq:corner}, \(J=0,\ S=\alpha F_H\).
+Hence \(R_r=0\) and \(\tr W^2=(\tr W)^2\), contrary to \(t<1\).
+
+For \(T>0\) center \(Y,R_r\) on \(X^\perp\). By Cauchy--Schwarz,
+\[
+ (1-\gamma)\lambda_9+\tr(YR_r)
+ \ge T\left(m+r\lambda_9/\epsilon
+                -\sqrt{V_0}\sqrt{\hs{R_r}^2/T^2-1/8}\right).
+\]
+Under \eqref{eq:residual} this is positive by \eqref{eq:comparison}.
+Adding the first pairing contradicts \(\tr(W\rho)=0\).
+\end{proof}
+
+\step{Normalized variables}
+Set \(z=b/T,\ B=1-z,\ u=x/T,\ m_*=x^2/T\). Here the scalar
+\(B\) is the unused fraction of \(T\). Put
+\[
+ S_*=(1+g^2)B+\frac{[1+(2+g^2)\epsilon]q m_*}{a}
+                  +\frac{(2+g^2)(d+x/4)z}{a},\qquad
+ L_r=\frac{x(1-\sqrt\gamma)}{T}.
+\]
+Let \(J_*\) be the minimum of
+\[
+ \frac{c}{pT},\qquad (1+g^2)(B+m_*)+2g(u+z)
+\]
+and the applicable expression below, using it only if
+\(g\max(d,h)<a\),
+\[
+ \begin{cases}
+ \dfrac{B+Tz^2/4+d^2/T+2ud+dz}{ap(1-gh/a)^2} & h\ge d,\\[6pt]
+ \dfrac{B+m_*+2ud+2dz}{ap(1-gd/a)^2} & d>h .
+ \end{cases}
+\]
+
+\begin{lemma}[Bounds for the residual]\label{lem:coupling}
+We have \(\hs{J_K}^2\le bTJ_*\). A sufficient condition for
+\eqref{eq:residual} is
+\begin{equation}\label{eq:tilt}
+ z^2+2zJ_*+S_*^2-1/8+2L_r(z+L_r)<[A_1+(A_0-A_1)r]^2 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The first two bounds for the coupling follow from \eqref{eq:physical},
+\(\hs{J_K}^2\le\hs{J}^2/p\) and \eqref{eq:blocks} as in
+Lemma~\ref{lem:excess}. For the third take \(W\) or \(W^\Gamma\)
+with blocks denoted by tildes so that
+\(\|\widetilde D\|=\ell=\max(d,h)\). Partial transposition
+interchanges the arrays \(D,H\) up to reshaping and preserves
+\(a,b,c,U_0,\hs{J},\|g_0\|\).
+
+Compress to the hyperplane perpendicular to
+\(e_{00}+\widetilde D/a\) and extend by zero. In the unnormalized
+coordinates \(z'\mapsto(-\widetilde D^\dagger z'/a,0,z')\) the
+corner and coupling are
+\[
+ \widetilde C-\widetilde D\widetilde D^\dagger/a,\qquad
+ \widehat J=\widetilde J-\widetilde g_0\widetilde D^\dagger/a .
+\]
+The latter is the primed coupling of \eqref{eq:blocks} at ratio
+\(\ell/a\). Using \(\|g_0\|\le g\hs{J}\), we get
+\[
+ (1-g\ell/a)^2\hs{J}^2\le\hs{\widehat J}^2
+ \le (b/a)(ac-\ell^2+2\ell U_0+2hd).
+\]
+By \eqref{eq:aligned} the last parenthesis is at most
+\(T-b+U_0^2+d^2+2hd\) if \(h\ge d\), and at most
+\(T-b+x^2+2dx+4dU_0\) otherwise. Use \(U_0\le b/2\).
+
+By Lemma~\ref{lem:corner} the corner of \(R_r\) has norm at most
+\(TS_*\). The squared norm of its arm block is at most
+\(b^2-2U_0^2+2(U_0+TL_r)^2\). Add twice the squared coupling norm
+and divide by \(T^2\). This proves sufficiency of \eqref{eq:tilt}.
+\end{proof}
+
+\begin{lemma}[Comparison on closed boxes]\label{lem:tilt-test}
+Under the assumptions of this section, one of the following values
+of \(100r\) satisfies \eqref{eq:tilt} in each of the five rows,
+\[
+          0,5,10,20,30,40,50,60,80,100,2,3,7,8,12,15,1 .
+\]
+\end{lemma}
+
+\begin{proof}
+Let \(w=x/\sqrt\epsilon\). Then \(0<w<1\) and
+\[
+ T=\epsilon(1-w^2),\quad
+ u=\frac{w}{\sqrt\epsilon(1-w^2)},\quad m_*=\frac{w^2}{1-w^2},\quad
+ \sqrt\epsilon L_r=\frac{rw}{1+\sqrt{1-r+rw^2}}\le r/2 .
+\]
+The last expression increases with \(w\) and equals \(r/2\) at one.
+Put \(P_*=z^2+2zJ_*+S_*^2-1/8\). In row zero a sufficient test at
+\(r=1\) is
+\begin{equation}\label{eq:zero-limit}
+                \epsilon(P_*)_++z\sqrt\epsilon+1/2<2/3 .
+\end{equation}
+Indeed multiply \eqref{eq:tilt} by \(\epsilon\) and use
+\(A_0^2\epsilon\ge2/3\). This test also applies on boxes touching
+zero, for all positive \(\epsilon\) in the box.
+
+\step{Enclosures}
+The function \code{test} in \code{tilts.py} covers the unit square
+of \(w,z\) times each closed \(\epsilon\)-interval, including zero
+in row zero. It uses rational endpoints and square roots at scale
+\(10^{10}\). Its local variables \code{p}, \code{t} bound \(q,d\),
+respectively.
+
+First use \(2ud\le B\) from \eqref{eq:residual-trace} and
+\(d\ge(1-\epsilon)g/(1+g^2)\) to improve the upper bound on \(g\)
+three times. Bound \(q\) above and \(a\) below by \eqref{eq:aligned}.
+Use
+\[
+ c\le\epsilon[1-z(1-w^2)]+q(1+\epsilon),\qquad
+ d\le\sqrt c-x,\qquad h\le x+b/2 .
+\]
+Require \(g\max(d,h)<a\) for the case bounds. Besides \(2ud\le B\),
+use
+\[
+ qm_*\le\frac{TB^2(1+g^2)}{4(1-\epsilon)^2}.
+\]
+In the first case \(d\le h\) gives \(d^2/T\le ud+dz/2\), and
+\(2ud\le B\) gives \(d^2/T\le B^2(1-w^2)/(4w^2)\).
+In the second case \(m_*\le ud\). Use the worse case unless
+\(d<x\) throughout. Omit optional quotients with vanishing lower
+denominator.
+
+Use \eqref{eq:zero-limit} when it succeeds. Otherwise bound \(L_r\)
+above with the upper endpoint of \(w\) and the positive lower
+endpoint of \(\epsilon\), and \(A_0\) below at the upper endpoint of
+\(\epsilon\). One successful \(r\) suffices on a box. Bisect
+unresolved boxes, retaining the midpoint, as in
+Lemma~\ref{lem:interval}. The five rows require respectively
+\(16\,051,\ 10\,187,\ 13\,715,\ 16\,467,\ 10\,577\) boxes.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:comparison}]
+Lemmas~\ref{lem:tilt-test} and \ref{lem:coupling} give
+\eqref{eq:residual}, contradicting Lemma~\ref{lem:residual}.
+Lemma~\ref{lem:variance} now gives \(4\lambda_9>\lambda_8\).
+Only this last application used \(8\in G\).
+\end{proof}
+
+\section{Partial sums and fourth moments}\label{sec:scalar}
+
+We now give the common tests used in the last three sections. The
+functions in \code{moments.py} and \code{marginal.py} use scale
+\(10^7\). We keep \(F\) for the single convex combination in
+\eqref{eq:prefix} and \(F(v,w)\) for an individual list. Include
+the endpoints \(F_0=0,\ F_9=-1\).
+
+\begin{lemma}[Enclosing a supporting list]\label{lem:prefix-box}
+On a rectangle in \(v,w\) the coefficient ratios of the quadratic
+numerators and common denominator of \(F(v,w)\) in the Bernstein
+basis give lower and upper bounds for each entry, taking the maximum
+of the two bounds at position six. An active list is impossible if
+some ordered triple improves all its upper bounds at indices in \(G\).
+\end{lemma}
+
+\begin{proof}
+On \([a,A]\) the degree-two coefficients of \(1,v,v^2\) are
+\[
+        (1,1,1),\qquad(a,(a+A)/2,A),\qquad(a^2,aA,A^2).
+\]
+Take tensor products. Since \(1+v^2+w^2\) has strictly positive
+coefficients, the enclosure follows from \cite[Theorem~3.1]{NGSM},
+applied to both candidates at position six.
+For every active list separately we have
+\(\sum_i g_i F_i(v,w)=\lambda_9\). Indeed its kernel pairing vanishes,
+and the ordered pairing is minimal and nonnegative. A strict improvement
+at all positive gaps contradicts Lemma~\ref{lem:admissible}.
+The function \code{bounds} uses a grid denominator \(2^{14}\).
+The function \code{dom} tries \((1,i/16,j/16)\), \(0\le j\le i\le16\).
+Finding no improvement leaves the box for further tests.
+\end{proof}
+
+\begin{lemma}[A bound on the sum of squares {\cite[Theorem~108]{HLP}}]\label{lem:cap}
+Let \(0\le x_i\le a\) and \(\sum_i x_i=t\le2a\).
+The majorization inequality for \(f(x)=x^2\) and the majorizing
+list \((a,t-a,0,\ldots,0)\), sorted and padded with zeros as needed,
+gives
+\[
+                  \sum_i x_i^2\le a^2+(t-a)^2 .
+\]
+\end{lemma}
+
+\begin{lemma}[The first three entries]\label{lem:nu}
+At a contact \(N_1<1/2,\ N_3<.95\).
+\end{lemma}
+
+\begin{proof}
+The first inequality is in Theorem~\ref{thm:contact}. If
+\(\nu=N_3\ge.95\), the sum of the squared deviations in the first
+three and last six entries is
+\[
+                   t-\nu^2/3-(1+\nu)^2/6<.066 .
+\]
+In particular \(\nu\le1,\ t>.934\). Projecting a coordinate vector
+off the constant vector in its group gives
+\(|u_i|\le1/3+\sqrt{5\cdot.066/6}<.57\).
+Hence \(Q\le.57^2t\), and \eqref{eq:fourth} gives
+\[
+ Q'>(10/9)(.934)^2-2(.066)^2-.57^2>.64^2+.36^2 .
+\]
+If \(\mu\le.8\) all squared eigenvalues of \(U^\Gamma\) are at
+most \(.64\) by Lemma~\ref{lem:basic}. Their sum is at most one,
+so Lemma~\ref{lem:cap} contradicts the display.
+For \(\mu>.8\) a leading weight \(p\ge.77\) gives a product
+expectation greater than
+\(.8\cdot.77-.2\cdot.23\cdot421/579>.57\)
+by \eqref{eq:product}. Smaller \(p\) is excluded by
+\eqref{eq:projection}. The scalar comparisons are in
+\code{constants.py}.
+\end{proof}
+
+\step{The concave majorant}
+The heights \(N_j\) are concave from \((0,0)\) to \((9,-1)\).
+Insert lower bounds at \(j\in G\) by \eqref{eq:prefix}. At 4 one
+may insert any later lower bound by Lemma~\ref{lem:five}, and at
+6 one may use \eqref{eq:three}. An interval for the actual
+\(N_8=M-1\) can supply another lower bound. Form the least concave
+majorant by deleting the middle of each successive triple whose
+slopes do not decrease. Each new chord lies below the true heights.
+If the majorant exceeds a known upper bound, or violates
+Lemma~\ref{lem:nu}, discard the box.
+
+\begin{lemma}[Moments from the majorant]\label{lem:hull}
+Write \(b_i\) for the negatives of the unit slopes of this majorant
+and \(t_0=\sum b_i^2,\ Q_0=\sum b_i^4\). Then \(t\ge t_0\) and
+\(b_9\le M\). Suppose \(|b_i|\le1/2\) for \(i\le8\),
+\(u_8\le1/2\) and \(M\le\overline{M}\). For
+\(\phi(x)=3x^2/2-x^4\),
+\begin{equation}\label{eq:hull}
+ Q\le Q_0+\tfrac32(t-t_0)+
+     [\phi(b_9)+\phi'(b_8)(\overline{M}-b_9)-\phi(\overline{M})]_+ .
+\end{equation}
+If \(8\in G\), then \(M=1+F_8\) and \(u_8\le1/2\).
+\end{lemma}
+
+\begin{proof}
+We have \(\sum_{i\le j}(u_i-b_i)\le0\), with equality at 9.
+Thus \(u\) majorizes \(b\), so \(t\ge t_0\) by
+\cite[Theorem~108]{HLP}. The bound at 8 gives \(b_9\le M\).
+Since \(\phi\) is convex on \([-1/2,1/2]\), summation by parts over
+the first eight entries gives
+\[
+        \sum_{i\le8}(\phi(u_i)-\phi(b_i))
+                    \ge-\phi'(b_8)(M-b_9).
+\]
+The minimum of \(\phi(x)-\phi'(b_8)(x-b_9)\) on \([b_9,\overline{M}]\)
+is at an endpoint. It increases up to \(1/2\) if that part occurs
+and is concave thereafter. This proves \eqref{eq:hull}. For
+\(8\in G\), use \eqref{eq:prefix} and
+\(u_8=N_7-N_8\le F_7-F_8\le1/2\) by \eqref{eq:pure}.
+
+The function \code{moments} uses exact slopes for the correction.
+A segment of length \(d\) and height change \(a\) contributes
+\(a^2/d,\ a^4/d^3\) to \(t_0,Q_0\), rounded down and up respectively.
+\end{proof}
+
+\begin{lemma}[Bounds from a top eigenvector]\label{lem:top}
+Let \(m<1\) be the largest eigenvalue of either \(U\) or \(U^\Gamma\).
+For its leading Schmidt weight \(p\), any applicable norm bound \(K\)
+from Lemmas~\ref{lem:norm-cert}, \ref{lem:elementary} and
+\ref{lem:extensions} gives
+\[
+           t\le m^2+K(1-m)^2 .
+\]
+If \(p>1/2\), then with \(h\) from \eqref{eq:product},
+\[
+           m\le\frac{\overline{M}(1-h)+(1-p)h}{p(1-h)+(1-p)h}.
+\]
+\end{lemma}
+
+\begin{proof}
+The squared norm after removal and normalization is
+\((t-m^2)/(1-m)^2\). For the second bound use \eqref{eq:product},
+since the expectation of every unit product is at most \(M\) for
+either matrix.
+
+For \(t\ge T_0,\ \underline{m}\le m\le\overline{m}<1\) use
+\((T_0-\overline{m}^2)/(1-\underline{m})^2\) as a lower bound for the
+conditional norm squared when positive. The function \code{kcap}
+uses bounds valid on the entire input interval. If this lower
+bound exceeds a bound for all \(p\le p_0\), then \(p>p_0\).
+The function \code{topbound} uses bisection to choose 11 such
+thresholds. In \eqref{eq:product} take \(h=1/2\) if the lower
+endpoint of \(p\) is at most \(1/2\). Otherwise use \(h\) there
+since it decreases. This gives product and marginal lower bounds
+by Lemma~\ref{lem:product}.
+\end{proof}
+
+\begin{lemma}[The common exclusion test]\label{lem:exclusion}
+Suppose
+\[
+  T_0\le t\le T\le1,\qquad Q\le q_0+C(t-T_0),\qquad C\ge0 .
+\]
+Take \(k,z\) as in Theorem~\ref{thm:fourth} and an upper bound
+\(a\ge1/2\) on the squared eigenvalues of \(U^\Gamma\). The box is
+impossible if at both endpoints of \([T_0,T]\),
+\begin{equation}\label{eq:exclusion}
+ t^2/9-2(1-t)^2-q_0-C(t-T_0)+2a(t-a)+\mathcal G(k,z,T)>0 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:cap} to the squared eigenvalues, using
+\(a\ge t/2\). Thus \(Q'\le a^2+(t-a)^2\). Use the first line of \eqref{eq:fourth}
+and monotonicity of \(\mathcal G\). The left side of
+\eqref{eq:exclusion} is concave in \(t\).
+
+\step{Covering the spectrum}
+The function \code{exclusion} first treats largest modulus at most
+\(.70\), or \(.56\) for \code{spread}, taking \(a=1/2\) with no
+eigenvector bound from this side. Above the cutoff the eigenvalue
+is positive by \eqref{eq:basic}, so it equals \(\mu\).
+By \eqref{eq:projection} the remaining region is covered by
+\[
+ \begin{array}{c|ccccc}
+ p &[1/3,.77]&[.77,.803]&[.803,.856]&[.856,.878]&[.878,1]\\ \hline
+ \mu\text{ at most}&.8&100/121&100/117&200/223&1
+ \end{array}
+\]
+For \(\ell\le\mu\le r\) use Lemma~\ref{lem:top} to reduce \(r\),
+then take \(a=\max(1/2,r^2)\). For a valid \(K\), reduce \(T\)
+to at most \(\max_{y=\ell,r}(y^2+K(1-y)^2)\) by convexity.
+Take the larger lower bounds on the product and marginal from the
+two matrices, also using \(k\ge z^2\). Empty intervals, \(z>\overline{M}\)
+and a lower bound on \(N_5\) exceeding \eqref{eq:rank-five} exclude
+the box. In the last test use the upper endpoint of \(p\) and both
+endpoints of \(\mu\) by monotonicity and affinity.
+
+A lower bound \(t-T_0\ge y\ge0\) permits raising \(T_0,q_0\)
+by \(y,Cy\). Lowering \(T_0\) alone is also safe. An inconclusive
+rectangle may be split in \(\mu\) or \(p\). If still inconclusive
+the outer subdivision must cover it.
+\end{proof}
+
+\begin{lemma}[A remainder using the zero marginals]\label{lem:remainder}
+Cut the ordered entries of \(U\) at the gaps of \(\rho\), allowing
+additional known partial sums. Between consecutive cuts \(j,k\)
+put \(b_i=(N_j-N_k)/(k-j)\). If the first group has size five
+and \(N_5\ge0\), one may instead take four copies of \(-N_5/4\)
+and a zero. For \(\alpha\in\R\) set
+\[
+ \beta_i=1-\alpha\lambda_i,\quad t_b=\sum b_i^2,\quad
+ Q_b=\sum b_i^4,\qquad H_b=\sum b_i^2(\beta_i-b_i)^2 .
+\]
+For \(d\ge0\) take \(R_d\ge0\) dominating
+\[
+             r^2+2rb+3b^2+d[(r+b-\beta)^2+2b(b-\beta)]
+\]
+at every varying entry \(r=u_i,\ b=b_i,\ \beta=\beta_i\). For the
+four adjusted entries require also
+\(R_d\ge2b^2+d(\beta-b)(\beta-2b)\). Then \(t\ge t_b\) and
+for \(Z\) of Theorem~\ref{thm:fourth},
+\begin{equation}\label{eq:remainder}
+         Q+dZ\le Q_b+d[H_b-(1-t)^2/9]+R_d(t-t_b).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The first expression is the coefficient of the quadratic remainder
+of \(r^4+dr^2(\beta-r)^2\) at \(b\). The linear terms sum to zero
+in each averaged group because the state level is constant.
+In the adjusted group the linear part of \(t-t_b\) is
+\(-2bu_5\ge0\) by Lemma~\ref{lem:five}. The second expression
+multiplied by \(2b\) is the derivative at \(b\), including \(b=0\).
+Thus the linear contribution is bounded by \(R_d(-2bu_5)\).
+Subtracting the scalar part in \(Z\) proves \eqref{eq:remainder}.
+
+\step{Enclosures}
+For \(j<i\le k\) ordering and \eqref{eq:prefix} give
+\[
+                   N_j-F_{j+1}\le u_i\le F_{k-1}-N_k .
+\]
+Use the actual interval at a prescribed eighth cut. In
+\code{marginal.py} the function \code{remainder} chooses a rounded
+least-squares \(\alpha\) from interval midpoints. It bounds squares
+at endpoints and uses separate convexity in the remaining factors.
+The extra derivative bound on an ordinary group of size four only
+enlarges \(R_d\).
+
+Use \eqref{eq:remainder} in the second line of \eqref{eq:fourth}
+at \(d=3/2\). This changes the coefficient \(4/3\) of the squared
+deficit to \(7/6\). Alternatively use the fourth line with \(d\)
+an upper bound for \(5/4+[1+(1-t_b)^2]/t_b\), keeping at least
+\(t_b(k-T/3)_+^2/2\) when the marginal bound holds for both parties.
+The program uses a lower bound for \(t_b\) greater than \(.64\),
+so \(d<4\). The two tests are concave in \(t\), the second having
+quadratic coefficient \((d-7)/9\). Use the corresponding comparison
+moments and check both endpoints as in \eqref{eq:exclusion}.
+\end{proof}
+
+\begin{lemma}[Deviation in the first group]\label{lem:deviation}
+Let \(k\ge2,\ n=N_k/k\ge0,\ Y\ge\sum_{i\le k}(u_i+n)^2\).
+For \(\mu>1/2\) take its unit eigenvector \(X\) as in
+Section~\ref{sec:conditional}, with \(V=\alpha e_{11}+\beta e_{22}\),
+\(\alpha\ge\beta\ge0\). Put
+\[
+ \xi=\sqrt q\,e_{00}-\sqrt p\,V,\quad
+ C=(U^\Gamma-\mu P_X)/(1-\mu),\qquad
+ 2c=(1-\mu)(1-\xi^\dagger C\xi).
+\]
+Then \(0\le2c\le(1-\mu)/(1-h)\) with \(h\) from \eqref{eq:product},
+\(M\ge\mu-2q(\mu-1/2+c)\), and
+\begin{equation}\label{eq:deviation}
+ 2\sqrt{pq}(\mu-1/2+c)\le(\alpha+\beta)n+\alpha c+
+                    \sqrt{Y[1-(\alpha+\beta)^2/k]} .
+\end{equation}
+For each \(a>1\) this implies
+\begin{equation}\label{eq:min-y}
+ Y\ge\frac{[2\sqrt{pq}(\mu-1/2+c)]^2}{a}
+   -\frac{(2n+c)^2}{2(a-1+2/k)}-\frac{c^2}{2(a-1)} .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The trace on the arms of \(U^\Gamma\) is at most \(2c\), since
+the perpendicular corner trace is nonnegative. The proof of
+Lemma~\ref{lem:product} bounds \(2c\) above. At \(p=1\) use product
+positivity with \(V=e_{11}\). The expectation at \(00\) gives
+the bound on \(M\), and the real coupling of \(00\) and \(V\)
+in \(U^\Gamma\) is \(2\sqrt{pq}(\mu-1/2+c)\).
+
+Test \(U\) on \((e_{0i}-e_{i0})/\sqrt2\) for \(i=1,2\) with
+weights \(\alpha,\beta\). The diagonal contribution is at most
+\(\alpha c\) and the total at least \(\alpha u_1+\beta u_2\)
+by Lemma~\ref{lem:order}. Center the weights on the first \(k\)
+entries and apply Cauchy--Schwarz to get \eqref{eq:deviation}.
+Put \(x=(\alpha+\beta)/\sqrt2,\ y=(\alpha-\beta)/\sqrt2\).
+Apply Cauchy--Schwarz again with first vector
+\[
+             (x\sqrt{a-1+2/k},y\sqrt{a-1},\sqrt{1-2x^2/k})
+\]
+of squared norm \(a\), giving \eqref{eq:min-y}.
+
+\step{Use on an interval}
+In \code{minY}, lower \(\mu\) to \(\ell\), lower \(\sqrt{pq}\)
+to its smaller endpoint value and raise \(n\) to its upper bound.
+Use \(0\le c\le1-\ell\), with the improved upper bound above if
+\(\underline{p}>1/2\). When \(\underline{p}\ge1/2,\ \overline{p}<1\) and
+\(\ell>\overline{M}\), monotonicity gives
+\[
+             c\ge(\ell-\overline{M})/[2(1-\underline{p})]-\ell+1/2 .
+\]
+At each endpoint of \(c\) take the best lower bound from
+\eqref{eq:min-y} among the rational \(a>1\) in \code{minY}.
+The smaller of these two bounds works throughout. Otherwise the
+relaxed \eqref{eq:deviation} would fail at both endpoints for every
+fixed \(\alpha,\beta\), hence throughout by affinity in \(c\).
+\end{proof}
+
+\begin{lemma}[A stronger marginal bound]\label{lem:arm-marginal}
+With \(C\) from Lemma~\ref{lem:deviation}, use the conditional
+coordinates of Lemma~\ref{lem:blocks} and put \(a=g^2\).
+Then
+\begin{equation}\label{eq:arm-marginal}
+ \hs{S}^2+\hs{J}^2\le
+ 1+2z+z^2-b^2+[2a-(1-a)z]s-2as^2\le B(a),
+\end{equation}
+where one may take \(8\) for \(B(a)\), or \(1+a/(1-a)+a/2\)
+if \(a<1\). On at least one party the largest marginal eigenvalue
+of the square is at least
+\[
+               \mu^2p+\tfrac12[t-\mu^2-(1-\mu)^2B(a)]_+ .
+\]
+\end{lemma}
+
+\begin{proof}
+Use \eqref{eq:blocks} with \(\tau=1-b+as+z\) and
+\(\hs{J}^2\le2b\tau\). The extension gives
+\(-1\le s\le1-b,\ 0\le b\le2\). For \(0<a<1\) use \(b^2\ge z^2/a\).
+When \(s\ge0\) discard the negative cross term and maximize the
+two quadratics. When \(s<0\), maximizing in \(z\) gives
+\[
+             1+a/(1-a)+as+[a(1-a)/4-2a]s^2 .
+\]
+At \(a=0\) take \(z=0\).
+
+For the bound 8, if \(a\le1\) use \(z\le b\le2\) and
+\(s-s^2\le1/4\). For \(1\le a\le2\) use \(2z\le3b\) and
+\(z^2-b^2\le b^2\). When \(b\le1\), the terms involving \(s\)
+are at most \(1+1.5\). For \(b>1\) use \(s\le1-b\) to bound the
+whole expression by \(1+3b+b^2-2b(b-1)\le7\).
+
+Average the two index-zero diagonal entries of the marginals of
+\((U^\Gamma)^2\). The arm rows of \(C\) contribute
+\(\tr C^2-\hs{S}^2-\hs{J}^2\) to their sum before multiplication
+by \((1-\mu)^2\). The \(00\) row contributes nonnegatively.
+This gives the bound by \eqref{eq:arm-marginal}. One party suffices
+in the first line of \eqref{eq:fourth}. The function \code{gm}
+may enlarge \(B(a)\).
+\end{proof}
+
+\begin{lemma}[The remaining squares]\label{lem:tail}
+Suppose \(\underline{t}\le t\le T,\ \ell\le\mu\le r\le1\) and
+\(a_0\le\mu^2\le a_1\), where \(\mu\) is of largest modulus.
+If the remaining squared eigenvalues of \(U^\Gamma\) are at most
+\(y\), then \(t^2-Q'\) is at least each of
+\[
+ t(t-a_1),\qquad
+ 2\min_{i=0,1}a_i(t-a_i)+(\underline{t}-a_1)_+(\underline{t}-a_1-y)_+ .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:basic}, \(\mu\le1\), so any upper endpoint
+larger than one can first be replaced by one. For the first bound
+use \(Q'\le a_1t\). The remaining squares
+sum to \(b=t-\mu^2\), so their squared sum is at most
+\(\min(b^2,by)\). Use concavity of \(x(t-x)\) in \(x\).
+One may take \(y=a_1\) or
+\(\max\{1/4,(1.2071068-\ell)^2\}\) by \eqref{eq:rank-two}
+applied to \(U^\Gamma\) and Lemma~\ref{lem:basic}. For \(\ell>0\)
+the trace bounds of Wolkowicz and Styan \cite[Theorem~2.1]{WS}
+on the other eight eigenvalues also permit
+\[
+             y=\left[\frac{1-\ell+
+                   \sqrt{7(8(T-a_0)-(1-r)^2)}}8\right]^2 .
+\]
+Indeed the remaining eight eigenvalues have sum \(1-\mu\) and
+sum of squares \(t-\mu^2\). Here \(0\le1-r\le1-\mu\), so
+\((1-r)^2\) is a lower bound for the square of their sum.
+A negative radicand excludes the box. In the initial small-modulus
+test use a squared eigenvalue of largest modulus with \(a_0=0\)
+and \(y=a_1\), without any eigenvector estimate.
+
+The option \code{spread} permits either lower bound in place of
+\(2a(t-a)\) in \eqref{eq:exclusion}. All three expressions after
+adding the common terms are concave in \(t\). One may first raise
+the lower endpoint by Lemma~\ref{lem:deviation}.
+\end{proof}
+
+\section{Three equal last eigenvalues}\label{sec:first}
+
+\begin{theorem}[Gaps among the first six positions]\label{thm:first}
+A contact cannot have \(G\subseteq\{1,\ldots,6\}\).
+\end{theorem}
+
+In this section assume the inclusion in Theorem~\ref{thm:first} and scale
+\(\lambda_7=\lambda_8=\lambda_9=1\). Set \(r=100/169\).
+
+\begin{lemma}[The active kernels]\label{lem:six-kernel}
+Every active kernel satisfies \(v^2+w^2>.66\). Consequently
+\(M<.603\), and a contradiction follows from
+\begin{equation}\label{eq:six-target}
+                         Q'>r^2+(t-r)^2 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write \(A=\lambda_1-1,\ B=\lambda_2-\lambda_6,\quad
+C=\lambda_3-\lambda_5,\ D=\lambda_4,\ E=\lambda_6-1\).
+For test 7 we have \(2=Av+Bw,\ 2v\ge A\ge B\), so
+\[
+              1\le v(v+w)\le(1+\sqrt2)(v^2+w^2)/2 .
+\]
+For test 6 it remains to consider \(E>0\). Put \(e=1+E\).
+Then
+\[
+ 2=Av+(B+E)w,\qquad A=2ev-Cw\ge B+E=2Dw-Cv .
+\]
+Thus \(e\ge1/[v(v+w)]+Cw/(2v)\). At \((1,v,w)^T\) the quadratic
+form of \(M_7/2\) equals \(E(w-v^2)\) and the last two output
+coordinates are \(E(-v,1/2)\). Its lower principal block is positive
+definite by Lemma~\ref{lem:rays}. Minimizing over the last two
+coordinates gives
+\[
+               w-v^2\ge E[v^2+(1-Cv)^2/(4D-C^2)] .
+\]
+In particular \(w\ge ev^2\ge1/2\).
+
+Suppose \(v^2+w^2\le.66\). Then \(v+w\le1.15\) and
+\(.5\le w\le.575\). Write \(y=Cv\). Since
+\(Dw^2=1-ev^2+yw\le(1+yw)/2\),
+\[
+ w-\tfrac12\ge yw/2+L(w)\frac{(1-y)^2}{1+yw},\qquad
+ L(w)=\left(\frac1{1.15(1.15-w)}-1\right)\frac{w^2}2 .
+\]
+Bound the fraction below by both \(0\) and \(1-(2+w)y\).
+The right side is at least \(\min\{L(w),w/[2(2+w)]\}\).
+Both terms exceed \(w-1/2\), since the second is at least \(.1\),
+\(L'\) is increasing with \(L'(.575)<.74\), and \(L(.575)>.084\).
+This proves the kernel bound.
+
+Now \(M=1+N_8\le1+F_8\le1/1.66<.603\). By the argument of
+Lemma~\ref{lem:exclusion}, \eqref{eq:six-target} forces
+\(\mu>10/13\). A leading weight \(p\ge.82\) would give
+\(h\le.385\) in \eqref{eq:product}, hence a product expectation
+above \((10\cdot.82-3\cdot.18\cdot.627)/13>.603\).
+The remaining weights contradict the first row of \eqref{eq:projection}.
+\end{proof}
+
+\begin{lemma}[The common calculation]\label{lem:six-check}
+Except for \(G=2,12,5\), every case in this section satisfies
+\begin{equation}\label{eq:six-check}
+                      t>.74,\qquad 7t/4-Q>1.195 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For type S start with the unit square in \(v,w\), imposing the
+ordering and Lemma~\ref{lem:six-kernel}. If \(v(v+w)<1\) only
+test 6 with \(6\in G\) remains, and \(w\ge v^2\) by testing \(M_7\)
+on the active vector.
+
+For type D write \((1,v,w),(1,V,W)\) for the kernels of tests
+6 and 7. Test each matrix on the other kernel and pair their
+difference between the two kernels. This gives
+\[
+              w\ge v^2,\qquad W\le V^2,\qquad
+              W=2vV-w,\qquad V(V+W)\ge1 .
+\]
+Use the unit cube in \(v,w,V\) with these restrictions and
+\(V^2\ge1/2\). Apply Lemma~\ref{lem:prefix-box} to each list.
+At the gaps use the smaller lower bound in type D. Include the
+bounds at 4 and 6 of Section~\ref{sec:scalar}.
+
+For the concave majorant require \(|b_i|\le1/2\) on every slope.
+Put \(\phi(x)=7x^2/4-x^4\). For \(|y|\le.603,\ |b|\le.5\),
+\[
+       \phi(y)-\phi(b)-\phi'(b)(y-b)
+           =(y-b)^2(7/4-y^2-2by-3b^2)\ge0 .
+\]
+Since \(\phi'\) is increasing on the slope range, summation by
+parts gives \(\sum\phi(u_i)\ge\sum\phi(b_i)\), as for squares in
+Lemma~\ref{lem:hull}. The program \code{first_six.py} rounds both
+sums down segment by segment. It subdivides the original box on
+each axis if needed. For the 69 cases all \(3\,393\) boxes are
+resolved, with finest side \(1/64\). Lemma~\ref{lem:interval}
+gives \eqref{eq:six-check}.
+\end{proof}
+
+\step{The remaining cases}
+For \(t\ge.697\) we have \(5/4+1/t\le2.7\). Apply
+\eqref{eq:remainder} at \(d=2.7\) in the third line of
+\eqref{eq:fourth}. To prove \eqref{eq:six-target} it suffices that
+\begin{equation}\label{eq:exceptional}
+ \begin{aligned}
+ \Phi(t)&=t^2/9-(53/90)(1-t)^2+2r(t-r)\\
+        &>Q_b+2.7H_b+R_d(t-t_b) .
+ \end{aligned}
+\end{equation}
+
+\begin{lemma}[Two exceptional upper levels]\label{lem:spikes}
+For \(G=2\) or \(12\) one has \(t\ge.697\) and
+\eqref{eq:exceptional} with \(R_d=.8,\ \alpha=.6\).
+\end{lemma}
+
+\begin{proof}
+The kernel gives \((1+2v,1+2w,1,\ldots,1)\) with \(v^2+w^2=1\)
+as the state list. At \(v=w\) this is the second spectrum of
+\cite[Corollary~16(i)]{SC}, up to scale.
+By \eqref{eq:prefix} the first two witness entries are
+\(-n=-v/2,\ -m=-w/2\). At \(v=w\) use their fixed sum and
+\(u_1\ge-v/2\). Thus \(n^2+m^2=1/4,\ M\le1/2\).
+
+Keep the first two entries and average the others at \(b=(1+s)/7\)
+with \(s=n+m\). The remaining entries lie in \([-.354,.5]\) and
+\(3/14\le b\le.244\). Separate convexity gives \(R_d=.8\) by
+the four corners in Lemma~\ref{lem:remainder}. For \(x=s-1/2\ge0\),
+\[
+ Q_b+2.7H_b-.8t_b=
+ -\frac{49598+53103x+168638x^2+816230x^3+537689x^4}{171500}.
+\]
+With \(z=(u_7+u_8+u_9)/3\), the following are lower bounds.
+\[
+ \begin{array}{c|ccc}
+ n&s&z&t\\ \hline
+ {[1/\sqrt8,.395]}&.701&.324&.697\\
+ {[.395,.430]}&.685&.362&.732\\
+ {[.430,.470]}&.640&.415&.805\\
+ {[.470,.500]}&.500&.467&.906
+ \end{array}
+\]
+Indeed \(s\) decreases with \(n\). Use Lemma~\ref{lem:three}
+for \(z\), taking \(z\ge m\) up to \(.38\). Cauchy--Schwarz gives
+\(t\ge1/4+3z^2+(1+s-3z)^2/4\). First lower \(z\) to the listed
+value above \(b\), then lower \(s\) since \(1+s\) still exceeds
+three times that value. Compare the concave function
+\(\Phi(t)-.8t\) at the listed lower bound and at one with the
+polynomial at the lower \(s\). The function \code{first_six} in
+\code{constants.py} verifies the degree-four identity at five
+points and checks the corners and endpoints.
+\end{proof}
+
+\begin{lemma}[A single fifth gap]\label{lem:five-gap}
+For \(G=5\) one has \(t>.7135\) and \eqref{eq:exceptional} with
+\(R_d=1.6,\ \alpha=.88\).
+\end{lemma}
+
+\begin{proof}
+Rescale to five entries \(1+c\) and four entries \(c\), the
+spectrum \(\zeta_5\) of \cite[Corollary~16(i)]{SC} with
+\(x=(1+c)/c\). The kernel gives \(v=1/(2c),\ w=1/(2+2c),\ 2c=v+w\). Thus \(c\)
+is the unique positive root of \(4c^3+4c^2-2c-1=0\), with
+\(.585<c<.5851\). Hence \(N_5=c,\ M\le1+F_8<.547\) and
+\(u_5\le F_4-c<.15\).
+Take four entries \(-c/4\), a zero and four entries \((1+c)/4\).
+Then
+\[
+        t_b=(c^2+(1+c)^2)/4>.7135,\qquad Q_b+2.7H_b<.130 .
+\]
+Indeed the two magnitudes are below \(.147,.397\) and the distances
+from the respective \(\beta_i\) below \(.25,.09\).
+
+For \eqref{eq:remainder} use the corners of the following ranges
+for \(u_i,b_i,\beta_i\), respectively,
+\[
+ \begin{array}{c|ccc}
+ 1\le i\le5&[-.5,.15]&[-.147,-.146]\cup\{0\}&[-.396,-.394]\\
+ 6\le i\le9&[0,.547]&[.396,.397]&[.485,.486].
+ \end{array}
+\]
+The derivative bound for the adjusted entries is smaller than
+\(1.6\) as well. We have \(\Phi(t)>.130+1.6(t-.7135)\) at
+\(.7135,1\), hence throughout by concavity. The scalar tests are
+in \code{constants.py}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:first}]
+By \code{constants.py},
+\[
+             7t/4-1.195<t^2/9-2(1-t)^2+2r(t-r)
+\]
+at \(.74,1\), hence in between by concavity. Therefore
+Lemma~\ref{lem:six-check} and the first line of \eqref{eq:fourth}
+give \eqref{eq:six-target} in the 69 cases. For the other three use
+Lemmas~\ref{lem:spikes} and \ref{lem:five-gap} in
+\eqref{eq:exceptional}. Lemma~\ref{lem:six-kernel} excludes all cases.
+\end{proof}
+
+\section{One active test and a final gap}\label{sec:single}
+
+\begin{theorem}[The remaining type S spectra]\label{thm:single}
+There is no contact of type S with \(G\cap\{7,8\}\ne\varnothing\).
+\end{theorem}
+
+The singleton \(G=7\) is excluded by Theorem~\ref{thm:rank-two}
+and \(G=8\) by Lemma~\ref{lem:rays}, since then
+\(\lambda_1=\lambda_8\). For the other 48 sets normalize
+\(\lambda_7=1\), write \(R=\lambda_8,\ D=\lambda_9\), and use
+\(R/4<D\le R\le1\) by Theorem~\ref{thm:comparison}.
+Take \(\sigma=7\) if \(6\notin G\). Otherwise try each of
+\(\sigma=6,7\), requiring \(w\ge v^2,\ w\le v^2\), respectively,
+by evaluating the other test at the active kernel.
+
+\begin{lemma}[Two equations for the gaps]\label{lem:single-system}
+Let \(e=\max G\), with remaining indices \(i<k\), inserting
+\(i=0,\ g_0=0\) if necessary. Then \(g_i+g_k\le2\).
+For \(j=i,k\) put
+\begin{align*}
+ a_j&=\ind_{j=\sigma=6},\quad b_j=\ind_{4\le j\le6},\quad
+ c_j=\ind_{3\le j\le4},\quad f_j=\ind_{2\le j<13-\sigma},\\
+ X_j&=1-2a_jv+c_jw,\quad Y_j=f_j+c_jv-2b_jw,\quad
+ Z_j=a_jv^2+b_jw^2-c_jvw .
+\end{align*}
+With \(\delta_e=\ind_{e=7}\) the equations are
+\begin{equation}\label{eq:single-system}
+ \sum_{j=i,k}g_j(X_j-\delta_e Z_j,Y_j)
+                =(2v+\delta_e(v^2+w^2-1),2w).
+\end{equation}
+The choices \(G=167,168,678\) are impossible for \(\sigma=7\).
+\end{lemma}
+
+\begin{proof}
+The leading minor of \(M_7\) gives
+\(g_i+g_k\le\lambda_1-R\le2\sqrt D\).
+The last two kernel equations and the first row give
+\begin{align*}
+ 2\lambda_\sigma v&=\lambda_1-R+(\lambda_3-\lambda_5)w,\\
+ 2\lambda_4 w&=\lambda_2-\lambda_{13-\sigma}+(\lambda_3-\lambda_5)v,\\
+ D&=v^2+w^2+\sum_{j=i,k}g_j Z_j .
+\end{align*}
+For \(e=8\), \(R=1-g_7\) and
+\(2D=\sum_{j=i,k}g_j(v+f_jw)\). A gap at 7 contributes
+\((1,0)\) to the system since \(\lambda_7\) is fixed.
+For \(e=7\),
+\[
+          R=D=1+g_i+g_k-2\lambda_\sigma v+(\lambda_3-\lambda_5)w .
+\]
+Substitution proves \eqref{eq:single-system}. In the three stated
+choices with \(\sigma=7\) the third kernel equation forces \(w=0\).
+For \(167,168\) the columns at 1 and 6 of \eqref{eq:columns}
+coincide. For \(678\) all three columns have zero last coordinate.
+Both contradict independence.
+\end{proof}
+
+\begin{lemma}[Enclosing the state]\label{lem:single-interval}
+The functions \code{domain} and \code{contract} in \code{single.py}
+retain the ordered state list of every possible contact in the
+input box, including when the determinant of
+\eqref{eq:single-system} vanishes. The function
+\code{tilted} in \code{double.py} gives a sufficient exclusion
+for any such enclosure in this section or Section~\ref{sec:double}.
+\end{lemma}
+
+\begin{proof}
+Begin with \(0\le w\le v\le1\) and apply the kernel restrictions
+above. Bound the coefficients of \eqref{eq:single-system} by endpoint
+products. Enclose the determinant and both Cramer numerators by
+four-corner products. If the determinant has strict sign, normalize
+it to positive sign and bound the nonnegative gaps by division.
+A negative upper numerator excludes the box. If the determinant
+interval contains zero, strictly opposite signs of the numerators
+still exclude it, since each is the determinant times a nonnegative
+gap. Otherwise keep the input intervals. Intersect the dummy gap
+with zero.
+
+Four rounds impose the sum bound and both equations. In
+\(Ax+By=z\) with \(x,y\ge0\), bound \(z-By\) by extreme products.
+A positive lower bound on \(A\) gives an upper bound on \(x\).
+In \code{contract}, round this upper quotient up to the next grid
+point if necessary. The unknown gap need not belong to the grid.
+A positive upper bound gives a lower bound when the lower numerator
+is positive. Use both directions and discard empty intersections.
+
+At level \(l\le6\) the state entry is \(1+\sum_{l\le j\le6}g_j\).
+Intersect the two enclosures of \(D\) from Lemma~\ref{lem:single-system}.
+Dropping the nonpositive \(23\) cross term in each test on nonnegative
+triples and minimizing in the last two coordinates gives
+\begin{align*}
+ 4D&\ge(\lambda_1-R)^2+(\lambda_2-\lambda_6)^2/\lambda_4,\\
+ 4D&\ge(\lambda_1-R)^2/\lambda_6+(\lambda_2-1)^2/\lambda_4 .
+\end{align*}
+
+The final exclusions in \code{domain} also use the contact
+hypothesis. By \eqref{eq:prefix}, \(N_j=F_j\) for \(j\in G\).
+Thus if \(1\in G\) and \(\underline{F_1}\ge1/2\), or if \(3\in G\)
+and \(\underline{F_3}\ge.95\), Lemma~\ref{lem:nu} excludes a contact
+even if an ordered APPT list is feasible.
+
+For \eqref{eq:comparison} take lower endpoints for \(m,D\) and
+upper bounds on differences in
+\[
+             V_0=\tfrac18\sum_{1\le j<l\le8}(\lambda_j-\lambda_l)^2 .
+\]
+A difference across no strict gap is zero. Enclose
+\(\epsilon=(1-M)/M\). Require the whole interval to lie in one row.
+Use its lower endpoint for the decreasing curve in row zero and
+its upper endpoint for a lower bound on \(D/\epsilon\). In rows
+one through four check \(D\ge d_0\sqrt{V_0}\) with \(d_0\) the
+coefficient of \(1/\epsilon\) in the last column, as well as the
+constant bounds. These conditions imply \eqref{eq:comparison}.
+\end{proof}
+
+\step{A tied last pair}
+For \(e=7\) put \(x=1+F_8\). By \eqref{eq:prefix},
+\[
+ L=u_8+u_9=1+F_7=(1+v)x,\quad M=L/2+\xi,\qquad
+ \xi=j(1-v)x/2,\quad 0\le j\le1 ,
+\]
+since \(L/2\le M\le x\). Write \(n=N_k=F_k\) and
+\(a=(1+n-L)/(7-k)\). Both are nonnegative since the list in
+Section~\ref{sec:contact} gives \(F_k\ge\max(0,F_7)\).
+Let \(Y\) be the sum of the squared deviations of the first \(k\)
+and next \(7-k\) entries from their means \(-n/k,a\), respectively.
+
+\begin{lemma}[Centered third and fourth moments]\label{lem:centered}
+For a centered real unit list of \(h\ge2\) entries, the absolute
+value of its cubic sum and its fourth sum are bounded respectively by
+\(r_h=(h-2)/\sqrt{h(h-1)}\) and \(1/h+r_h^2\).
+Consequently
+\begin{equation}\label{eq:single-moments}
+ \begin{aligned}
+ t&=T_0+Y,\qquad T_0=L^2/2+2\xi^2+n^2/k+(7-k)a^2,\\
+ Q&\le q_0+CY,\qquad
+ q_0=L^4/8+3L^2\xi^2+2\xi^4+k(n/k)^4+(7-k)a^4 .
+ \end{aligned}
+\end{equation}
+Here \(C\) is the larger value of
+\[
+         6b^2+4br_h\sqrt{\overline{Y}}+(1/h+r_h^2)\overline{Y}
+\]
+at \((h,b)=(k,n/k),(7-k,a)\), using zero for a singleton.
+\end{lemma}
+
+\begin{proof}
+For a centered real list \(y_1,\ldots,y_h\) with \(\sum y_j^2=1\),
+apply the sharp skewness and kurtosis bounds of Wilkins and Dal\'en
+\cite{Wilkins,Dalen} in the normalization of \cite[Eqs.~(1)--(2)]{Cox},
+\[
+ \left|\sqrt h\sum_j y_j^3\right|\le\frac{h-2}{\sqrt{h-1}},\qquad
+ h\sum_j y_j^4\le\frac{h^2-3h+3}{h-1}.
+\]
+For a group with mean \(b'\), \(|b'|=b\), write its entries as
+\(b'+d_j\) and set \(Y_h=\sum_j d_j^2\). The fourth sum minus
+\(h b^4\) is
+\(6b^2Y_h+4b'\sum_j d_j^3+\sum_j d_j^4\).
+The cited bounds give at most \(CY_h\) since \(Y_h\le\overline{Y}\).
+Add the two groups and the entries \(L/2\pm\xi\) to obtain
+\eqref{eq:single-moments}.
+\end{proof}
+
+\begin{lemma}[Deviation bounds for the tied pair]\label{lem:tied-dev}
+In the notation above,
+\[
+ \begin{array}{ll}
+ Y\ge(kN_i-iN_k)^2/[ki(k-i)] & i>0,\\
+ Y\ge(k-4)n^2/(4k) & k>4,\\
+ Y\ge N_5^2/20+(6/5)(u_6+n/6)^2 & i=5,\ k=6 .
+ \end{array}
+\]
+For \(k=1\) we have \(Y\le30a^2\). If \(1\in G,\ F_1\ge.395\)
+put \(J_0=3F_1-2.2(1-2F_1)^2\). For \(k<6\) one has
+\(Y\ge(7-k)(J_0-L-a)_+^2/(6-k)\), and for \(k=6\) one has
+\(1+N_6\ge J_0\).
+\end{lemma}
+
+\begin{proof}
+A subset of \(i\) entries of a group of size \(k\) with centered
+sum \(b\) costs at least \(kb^2/[i(k-i)]\) in squared deviation.
+Apply Cauchy--Schwarz to the subset and its complement. Use this
+first at \(i\), then on the nonnegative entries past 4 by
+Lemma~\ref{lem:five}. In the third bound center first on the
+initial five entries, then add the deviation of their mean and
+of \(u_6\) from the six-entry mean. For \(k=1\) the kernel gives
+\(w=0\), so \(u_2=N_1-N_2\ge0\) and the six free entries are
+nonnegative of sum \(6a\). Finally \eqref{eq:three} gives
+\(u_7\ge J_0-L\). Apply the subset bound on the second group,
+or use \eqref{eq:three} directly at \(k=6\).
+\end{proof}
+
+\begin{lemma}[A product bound for the tied pair]\label{lem:tied-local}
+Use the row of Lemma~\ref{lem:row} and denote its \(a,a_0\) by
+\(b,b_0\). Put
+\[
+ K=(1-D)L,\quad
+ E=(g_i+g_k)\max_{0\le l<k}\left[\sqrt{l(k-l)Y/k}-ln/k\right].
+\]
+Then \(b\ge Kr-E\). Use a positive lower bound for \(K\) and upper
+bounds for \(E,\Delta_0=c-L\) in the following tests. If
+\(.061(.32)(.32K-E)>\Delta_0\), set
+\[
+ z=\Delta_0/(.0421K),\quad
+ T=\min\{.32,(\sqrt{(z-E/K)^2+4z}-z+E/K)/2\}.
+\]
+We have \(0\le r\le T\), and some unit product has expectation
+between \(f(r)\) and \((1-r)\overline{M}+rZ\), where
+\[
+ \begin{aligned}
+ f(r)&=4\left[\underline{L}-1-
+        \frac{r(\overline{L}\overline{D}+\Delta_0/.145)+E}{1-r}\right],\\
+ Z&=\min\{\overline{M},\overline{a}+\sqrt{(6-k)\overline{Y}/(7-k)}\}.
+ \end{aligned}
+\]
+\end{lemma}
+
+\begin{proof}
+Let \(d_j\) be the squared norms of the projections of the aligned
+eigenvectors onto row zero. Then \(d_8=d_9=r\) and
+\eqref{eq:contact} gives
+\[
+        b=(1-D)Lr-\sum_{j\le k}(\lambda_j-1)u_jd_j\ge Kr-E .
+\]
+Indeed \(u_1<0\), and centering the indicator of the positive
+entries among the first \(k\) bounds their sum as in
+Lemma~\ref{lem:tied-dev}. The assumed strict inequality excludes
+\(r\ge.32\) by \eqref{eq:row}. In the remaining range,
+\[
+      b_0\ge b-\Delta_0/.145,\qquad r(r-E/K)\le z(1-r).
+\]
+The root bound increases with \(z,E/K\). In \eqref{eq:row-product}
+of Lemma~\ref{lem:row-product} substitute these bounds and
+\(u_7\le Z\) from the subset estimate.
+Subtract the upper bound from \(f(r)\) and multiply by \(1-r\).
+The quadratic is concave since \(Z\le\overline{M}\). Positivity at
+\(0,T\) excludes the box. Otherwise \(f(T)\) remains a product
+lower bound. The function \code{local} skips this improvement if
+the stated strict inequality is unavailable.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:single}]
+The functions in \code{single.py} use Lemmas~\ref{lem:single-system}
+and \ref{lem:single-interval} and apply \code{dom} to the active
+list, rounding outwards onto the grid of Lemma~\ref{lem:prefix-box}.
+
+\step{A strict eighth gap}
+Use \(M=1+F_8\), \eqref{eq:comparison} and
+\eqref{eq:hull}--\eqref{eq:exclusion}. If needed \code{zeta} forms
+the groups between consecutive cuts for \eqref{eq:remainder},
+including the adjustment at a first group of size five when applicable.
+The coordinates \((v,w,g_i,g_k)\) start in \([0,1]^2\times[0,2]^2\).
+Bisect after restricting the gaps, choosing the largest width
+weighted by \((12,12,1,1)\). The explicit gap intervals cover
+dependent equations as well.
+
+\step{A strict seventh gap and a tied pair}
+Use the interval of \(L/2+\xi\) for \eqref{eq:comparison}.
+Use \eqref{eq:single-moments} of Lemma~\ref{lem:centered}
+with Lemmas~\ref{lem:tied-dev} and
+\ref{lem:tied-local} in the tests of Section~\ref{sec:scalar}.
+In Lemmas~\ref{lem:deviation} and \ref{lem:arm-marginal} the first mean
+has magnitude \(n/k\) for \(k\ge2\). For \(k\ge5\) one may also
+use \eqref{eq:hull} with \(N_8=M-1\) inserted if
+\(\overline{L}-\underline{M}\le1/2\). For \(G=57\) the adjusted list in
+\eqref{eq:remainder} uses final singletons \(L-M,M\) with state
+weights \(D,D\). Here \((v,w,j,Y)\in[0,1]^4\) and the weights are
+\((17,18,1,4)\).
+
+The 34 choices with a strict eighth gap use \(13\,588\) boxes,
+and the 27 with a tied last pair use \(263\,537\), counting internal
+nodes. All branches close by Lemma~\ref{lem:interval}.
+\end{proof}
+
+\section{Two active tests and a final gap}\label{sec:double}
+
+\begin{theorem}[The remaining type D spectra]\label{thm:double}
+There is no contact of type D with \(G\cap\{7,8\}\ne\varnothing\).
+\end{theorem}
+
+Here \(6\in G\). Scale \(\lambda_7=1\) and put
+\begin{align*}
+ R&=\lambda_8,\quad D=\lambda_9,\quad B=\lambda_4,\quad
+ C=\lambda_3-\lambda_5,\quad H=\lambda_6-1>0,\\
+ E&=\lambda_2-\lambda_6,\qquad J=E+H,\qquad A=\lambda_1-R .
+\end{align*}
+Then \(A\ge J,\ E\ge C,\ R/4<D\le R\le1,\ D<1\). For the kernels
+\((1,v,w),(1,V,W)\) of tests 6 and 7 the equations are
+\begin{equation}\label{eq:double-system}
+ \begin{aligned}
+ 2D&=Av+Jw=AV+EW,\\
+ A&=2(1+H)v-Cw=2V-CW,\\
+ J&=2Bw-Cv,\qquad E=2BW-CV .
+ \end{aligned}
+\end{equation}
+
+\begin{lemma}[Four coordinates for the two kernels]\label{lem:double-coordinates}
+Set \(y=(V-v)/(2vV),\ u=1-Cv,\ h=2yu/(4Bv-C)\). Then
+\begin{equation}\label{eq:double-coordinates}
+ v=\frac V{1+2Vy},\quad w=vV(1+h),\quad W=vV(1-h),\quad
+ H=2Vy+CVh .
+\end{equation}
+The parameters satisfy
+\[
+ (V,y,C,B)\in[1/4,1]\times[0,1]^2\times[1,3],\quad
+ C\le Bv,\quad 0<h\le1 .
+\]
+\end{lemma}
+
+\begin{proof}
+As in Lemma~\ref{lem:six-check},
+\(w\ge v^2,\ W\le V^2,\ w+W=2vV\). The first equation gives
+\(v,V>0\). As in Lemma~\ref{lem:variance}, \(D\ge\max(V^2,v^2)\)
+since \(E,J\ge C\). Also \(D\le V(V+W)\) since \(E\le A\le2V\).
+If \(V\le1/4\) we would have \(D\le5/64\) and
+\(R\ge1-2V\ge1/2\), contrary to \(R<4D\).
+
+Subtract \eqref{eq:double-system} to get
+\begin{align*}
+ (4B-C^2)(V-v)&=H(4Bv-C),\\
+ (4B-C^2)(w-W)&=2H(1-Cv).
+\end{align*}
+The common factor is positive by the lower principal block of
+\(M_7\) and Lemma~\ref{lem:rays}. We have \(2Bv\ge2Bw>C\) and
+\(2V\ge C(1+W)\). Thus \(Cv\le(w+W)/(1+W)<1\), since
+\(w\le v<1\). Hence \(v<V,\ W<vV<w\), and
+\(C(1+V)\le2BW<2BvV\) gives \(C\le Bv\).
+
+The two differences and \(w+W=2vV\) give
+\eqref{eq:double-coordinates} with \(0<h\le1\).
+Since \(2V-CW=A\ge H+C\) and \(W+Vh\ge vV\),
+\[
+ y\le1,\qquad C\le\frac{2V(1-y)}{1+vV}\le1 .
+\]
+For the last inequality use \((1-V)^2+2Vy(1-vV)\ge0\).
+Finally \(1+2Vy\le1+H\le B\le1+2V\).
+\end{proof}
+
+\begin{lemma}[Enclosing the two-test state]\label{lem:double-interval}
+The function \code{state} in \code{double.py} encloses all possible
+state lists over the four coordinates in Lemma~\ref{lem:double-coordinates}.
+\end{lemma}
+
+\begin{proof}
+Take \(C=0\) if both 3 and 4 are absent from \(G\).
+Use monotonicity of \(v\) in \(V,y\) and \(4Bv-C\ge3Bv\)
+in \eqref{eq:double-coordinates}. Intersect the two enclosures
+for \(A\) and use
+\[
+ k=2vV,\quad Z=2BvVh=Vyu\left(1+\frac C{4Bv-C}\right),\quad
+ J=kB+Z-Cv,\quad E=kB-Z-CV
+\]
+together with \eqref{eq:double-system}. There are four rounds of
+the following restrictions.
+
+\step{The fourth level}
+If 2 and 3 are absent put \(X=0\). If 2 and 4 are absent put
+\(X=C\). In either case \(\lambda_2=B+X\) gives
+\((1-k)B=u-X+Z\). Divide only if \(1-k\) has strict sign.
+When 5 is absent use \(B=1+H\) if 4 is absent and \(B=1+H+C\)
+if 3 is absent. When 2 and 5 are absent use \(E=C\).
+Always \(kB\le A+Cv-Z\), with equality if 1 and 7 are absent.
+
+\step{The last two levels}
+Use \(C\le E\le A-H,\ B-1\le J\le A,\ J=E+H\).
+Use \eqref{eq:double-system} for \(D\) and \(R\ge1+J-A\), with
+equality if 1 is absent. Set \(R=1\) without gap 7 and \(R=D\)
+without gap 8. If both occur, 1 is absent by Lemma~\ref{lem:rays}.
+Impose \(D\le R<4D\).
+
+\step{Order}
+The first eight entries are
+\[
+                  (R+A,1+J,K,B,K-C,1+H,1,R).
+\]
+For \(K=\lambda_3\) use \(1+J,B,B+C,1+H+C\) according as
+2, 3, 4 or 5 is absent. At least one is absent by the gap count.
+Use adjacent equalities also at level five and propagate order and
+equalities in both directions. Each restriction follows from the
+pointwise equations, so iteration retains every solution.
+\end{proof}
+
+\begin{lemma}[A last pair of known sum]\label{lem:double-pair}
+Suppose \(8\notin G\). Write
+\[
+        s=u_8+u_9=1+F_7,\quad 0<L\le s\le \overline{s},\quad
+        u_8=s/2-\xi,\quad u_9=s/2+\xi .
+\]
+Use the concave majorant of Section~\ref{sec:scalar} ending at
+\((7,L-1)\), including \(N_4\ge N_6=F_6\ge0\).
+Suppose its slopes have absolute value at most \(1/2\), and let
+\(t_b,Q_b\) be their sums of squares and fourth powers. For
+\(0\le l\le\xi\le h\) put
+\begin{align*}
+ T_0&=t_b+L^2/2-(1-L)_+(\overline{s}-L)+2l^2,\\
+ q_0&=Q_b+\overline{s}-L+\overline{s}^4/8+3\overline{s}^2l^2+2l^4 .
+\end{align*}
+Then \(t\ge T_0\) and
+\[
+               Q\le q_0+\max\{1.5,1.5\overline{s}^2+h^2+l^2\}(t-T_0).
+\]
+\end{lemma}
+
+\begin{proof}
+We have \(u_7\le F_6-F_7\le1/2\) by \eqref{eq:pure} and
+\eqref{eq:prefix}. Write \(t_7,Q_7\) for the actual sums through
+entry 7. The final partial sum of the differences between the
+actual entries and the negatives of the slopes is \(L-s\).
+The derivatives of \(x^2\) and \(3x^2/2-x^4\) are increasing
+and at most one on \([-1/2,1/2]\). Thus summation by parts as in
+Lemma~\ref{lem:hull} gives
+\[
+      t_7\ge t_b-(s-L),\qquad Q_7\le Q_b+\tfrac32(t_7-t_b)+(s-L).
+\]
+Adding the two squares gives
+\(t-T_0\ge2(\xi^2-l^2)+(t_7-t_b)_+\). The two fourth powers sum
+to \(s^4/8+3s^2\xi^2+2\xi^4\). Subtracting the bound at \(\xi=l\)
+leaves at most \((3\overline{s}^2+2h^2+2l^2)(\xi^2-l^2)\), as required.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:double}]
+For both active lists apply \code{dom} of
+Lemma~\ref{lem:prefix-box}. Enclose \(F\) by interpolation at
+the endpoints of the common weight interval, starting at \([0,1]\).
+For \(8\in G\) use \(M=1+F_8\) in \eqref{eq:comparison} and
+\eqref{eq:hull}--\eqref{eq:exclusion}, using the state enclosure
+of Lemma~\ref{lem:double-interval}. Otherwise use
+Lemma~\ref{lem:double-pair} in \eqref{eq:exclusion} with
+\[
+       0\le\xi\le1+F_8-L/2,\qquad
+       L/2+l\le M\le\min\{\overline{s}/2+h,1+F_8\}.
+\]
+The program \code{double.py} bisects the split interval of \(\xi\)
+to depth at most three and the common weight interval to depth
+at most four. An inconclusive test returns the box to subdivision
+in \((V,y,C,B)\) with weights \((9,4,2,1)\). The 63 cases use
+\(131\,061\) outer boxes. Lemma~\ref{lem:interval} proves the result.
+\end{proof}
+
+\section{Absolute separability}\label{sec:conclusion}
+
+\begin{lemma}[Coverage of the gap sets]\label{lem:coverage}
+The preceding cases cover all 91 type S and 94 type D possibilities
+of Lemma~\ref{lem:rays}, including all necessary choices of the
+active test.
+\end{lemma}
+
+\begin{proof}
+Count the nonempty subsets of \(\{1,\ldots,8\}\) omitting at least
+one of \(1,7,8\). For type S take at most three indices. For type D
+take at most five and require 6. The partition is
+\[
+ \begin{array}{l|rr}
+                    &\text{S}&\text{D}\\ \hline
+ G\subseteq\{1,\ldots,6\} &41&31\\
+ G=7\text{ or }8 &2&0\\
+ \text{other sets meeting }\{7,8\}&48&63\\ \hline
+ \text{Total}&91&94
+ \end{array}
+\]
+The first row uses Theorem~\ref{thm:first}. The singletons and
+remaining sets use Theorems~\ref{thm:single} and \ref{thm:double}.
+The script \code{cases.py} enumerates the \(2^8\) masks independently
+and compares the multiplicities with the actual input lists and the
+five cases \(7,8,2,12,5\) treated separately. It also checks the 13
+additional calls with \(\sigma=6\) for type S in the last row.
+\end{proof}
+
+\begin{theorem}[Absolute PPT and absolute separability]\label{thm:main}
+Let \(\rho\ge0\) on \(\C^3\otimes\C^3\). If
+\((V\rho V^\dagger)^\Gamma\ge0\) for every unitary \(V\), then
+\(V\rho V^\dagger\) is separable for every unitary \(V\).
+Thus absolute PPT and absolute separability are equivalent on two
+qutrits.
+\end{theorem}
+
+\begin{proof}
+Otherwise Theorem~\ref{thm:contact} gives a contact satisfying
+\eqref{eq:contact} and \eqref{eq:prefix}. Lemma~\ref{lem:coverage}
+and Theorems~\ref{thm:first}, \ref{thm:single} and \ref{thm:double}
+exclude every such pair. Conversely, the partial transpose of a
+product projector is a product projector. Apply this to the
+separable decomposition of each unitary conjugate.
+\end{proof}
+
+\section*{Computational verification}
+
+Run \code{python -B verify.py --jobs 3} from the repository root with
+Python 3.12 and assertions enabled. Only the standard library is
+needed. Use \code{python -B verify.py --list} to list the tasks or
+\code{python -B verify.py --only variance} to run one check.
+
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{center}
+\begin{tabular}{@{}p{.235\linewidth}p{.72\linewidth}@{}}
+\hline
+\textbf{File} & \textbf{Result and calculation}\\
+\hline
+\code{verify.py} &
+Runs the 18 checks in separate processes and compares their
+results with the expected totals.\\
+\code{constants.py} &
+Scalar estimates in Lemmas~\ref{lem:three}, \ref{lem:row},
+\ref{lem:elementary}, \ref{lem:excess}, \ref{lem:nu},
+\ref{lem:spikes} and \ref{lem:five-gap}, and
+Theorem~\ref{thm:first}.\\
+\code{bernstein.py} &
+Lemmas~\ref{lem:norm-cert}, \ref{lem:bernstein} and \ref{lem:tables}.
+The two norm bounds and the common matrix test.\\
+\code{prefixes.py} &
+Theorem~\ref{thm:projection} and Lemmas~\ref{lem:rank-five}
+and \ref{lem:tables}. The eight projection tables.\\
+\code{conditional.py} &
+Lemma~\ref{lem:extensions}. The 33 bounds on forms admitting
+a block-positive extension.\\
+\code{variance.py} &
+Lemma~\ref{lem:variance}. The two vertex lists for the first eight
+state eigenvalues.\\
+\code{tilts.py} &
+Lemmas~\ref{lem:extensions} and \ref{lem:tilt-test}.
+One additional extension bound and all five rows of
+Theorem~\ref{thm:comparison}.\\
+\code{first_six.py} &
+Lemma~\ref{lem:six-check}. The 69 cases of
+Theorem~\ref{thm:first} outside the three separate gap sets.\\
+\code{single.py} &
+Theorem~\ref{thm:single}. The common kernel equations, with
+61 choices of the gap set and the active test.\\
+\code{double.py} &
+Theorem~\ref{thm:double}. The 63 cases with two active tests.
+The function \code{tilted} also applies \eqref{eq:comparison} in
+\code{single.py}.\\
+\code{cases.py} &
+Lemma~\ref{lem:coverage}. The partition into 185 cases and the
+additional choices of the active test.\\
+\hline
+\code{moments.py} &
+Lemmas~\ref{lem:prefix-box}--\ref{lem:exclusion} and
+\ref{lem:deviation}--\ref{lem:tail}. Partial sums and moment tests
+in Sections~\ref{sec:first}--\ref{sec:double}.\\
+\code{marginal.py} &
+Lemma~\ref{lem:remainder}. The fourth-power remainder for groups
+of equal state eigenvalues.\\
+\code{multipliers.py} &
+Integer coefficients for Lemma~\ref{lem:norm-cert} and
+Theorem~\ref{thm:projection}, verified in Section~\ref{sec:certificates}.\\
+\hline
+\end{tabular}
+\end{center}
+\endgroup
+
+The full run ends with
+\code{PASS 18 tasks 3262612 matrices all sections}.
+The individual results are recorded in \code{Verification.txt}.
+The programs recompute the inequalities. The integer tables enter only
+through Lemma~\ref{lem:tables}. References marked \textnormal{[text]}
+link to the versions used for theorem and equation numbering.
+
+\appendix
+\section{The two-row criterion}\label{sec:two-row}
+
+Sections~\ref{sec:bounds} and \ref{sec:conditional} use
+Theorem~\ref{thm:two-row}. Lemma~\ref{lem:kernel-product} describes
+the reduction when a kernel contains a product vector.
+Lemma~\ref{lem:completion} records the case of two rank-one Schur
+complements. Either factor may
+be transposed since full transposition preserves positivity.
+
+\begin{lemma}[A product in a kernel {\cite[Lemmas~5--7 and 10]{KCKL}}]\label{lem:kernel-product}
+Every subspace of dimension at least \(n\) in \(\C^2\otimes\C^n\)
+contains a nonzero product vector. If a PPT operator \(R\) or its
+partial transpose has a product vector in the kernel, a local change
+of basis and subtraction of at most one product projector reduce
+\(R\) to a PPT operator on \(\C^2\otimes\C^{n-1}\).
+\end{lemma}
+
+\begin{lemma}[The three-dimensional block case {\cite[Theorem~5.2]{KSW}}]\label{lem:completion}
+Let \(B\in M_3(\C)\) and
+\(A=BB^\dagger+uu^\dagger=B^\dagger B+vv^\dagger\).
+Then the matrix
+\[
+                 \begin{pmatrix}A&B\\B^\dagger&I\end{pmatrix}
+\]
+is separable. The two positive semidefinite Schur complements in
+the cited criterion are \(uu^\dagger\) and \(vv^\dagger\).
+\end{lemma}
+
+\begin{theorem}[PPT on two rows]\label{thm:two-row}
+On \(\C^2\otimes\C^n,\ n\le3\), every PPT operator is separable
+\cite[Theorem~3]{HHH}. Dually every block-positive form is
+\(A+B^\Gamma\) with \(A,B\ge0\)
+by Woronowicz \cite{Wor}, in the matrix formulation
+of \cite[Sec.~2.2]{JP}.
+\end{theorem}
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+
+\bibitem{AJR}
+S.~Arunachalam, N.~Johnston and V.~Russo,
+\href{https://doi.org/10.26421/QIC15.7-8-10}{Is absolute separability determined by the partial transpose?},
+Quantum Inf. Comput. \textbf{15} (2015), 694--720. \href{https://arxiv.org/pdf/1405.5853}{[text]}
+
+\bibitem{Bareiss}
+E.~H.~Bareiss,
+\href{https://doi.org/10.1090/S0025-5718-1968-0226829-0}{Sylvester's identity and multistep integer-preserving Gaussian
+elimination},
+Math. Comp. \textbf{22} (1968), 565--578.
+
+\bibitem{Cox}
+N.~J.~Cox,
+\href{https://doi.org/10.1177/1536867X1001000311}{Speaking Stata: The limits of sample skewness and kurtosis},
+Stata J. \textbf{10} (2010), 482--495.
+
+\bibitem{CMW}
+T.~Cubitt, A.~Montanaro and A.~Winter,
+\href{https://doi.org/10.1063/1.2862998}{On the dimension of subspaces with bounded Schmidt rank},
+J. Math. Phys. \textbf{49} (2008), 022107. \href{https://arxiv.org/pdf/0706.0705}{[text]}
+
+\bibitem{Dalen}
+J.~Dal\'en,
+\href{https://doi.org/10.1016/0167-7152(87)90005-8}{Algebraic bounds on standardized sample moments},
+Statist. Probab. Lett. \textbf{5} (1987), 329--331.
+
+\bibitem{DF}
+T.~Damm and H.~Fa{\ss}bender,
+\href{https://doi.org/10.1137/19M1294265}{Simultaneous hollowization, joint numerical range, and stabilization by
+noise},
+SIAM J. Matrix Anal. Appl. \textbf{41} (2020), 637--656. \href{https://arxiv.org/pdf/1910.08813}{[text]}
+
+\bibitem{FPR}
+C.~Fassino, G.~Pistone and M.~P.~Rogantin,
+\href{https://doi.org/10.3390/math7030263}{Computing the moments of the complex Gaussian: Full and sparse
+covariance matrix},
+Mathematics \textbf{7} (2019), 263.
+
+\bibitem{GB}
+L.~Gurvits and H.~Barnum,
+\href{https://doi.org/10.1103/PhysRevA.66.062311}{Largest separable balls around the maximally mixed bipartite quantum
+state},
+Phys. Rev. A \textbf{66} (2002), 062311. \href{https://arxiv.org/pdf/quant-ph/0204159}{[text]}
+
+\bibitem{HHK}
+K.-C.~Ha, K.~H.~Han and S.-H.~Kye,
+\href{https://doi.org/10.1007/s11128-018-2145-x}{Separability of multi-qubit states in terms of diagonal and
+anti-diagonal entries},
+Quantum Inf. Process. \textbf{18} (2019), 34. \href{https://arxiv.org/pdf/1803.00175}{[text]}
+
+\bibitem{HK}
+K.~H.~Han and S.-H.~Kye,
+\href{https://doi.org/10.1088/1751-8113/49/17/175303}{Construction of multi-qubit optimal genuine entanglement witnesses},
+J. Phys. A \textbf{49} (2016), 175303. \href{https://arxiv.org/pdf/1510.03620}{[text]}
+
+\bibitem{HLP}
+G.~H.~Hardy, J.~E.~Littlewood and G.~P\'olya,
+\textit{Inequalities},
+2nd ed., Cambridge University Press, 1952.
+
+\bibitem{Hil}
+R.~Hildebrand,
+\href{https://doi.org/10.1103/PhysRevA.76.052325}{Positive partial transpose from spectra},
+Phys. Rev. A \textbf{76} (2007), 052325. \href{https://arxiv.org/pdf/quant-ph/0502170}{[text]}
+
+\bibitem{HHH}
+M.~Horodecki, P.~Horodecki and R.~Horodecki,
+\href{https://doi.org/10.1016/S0375-9601(96)00706-2}{Separability of mixed states: Necessary and sufficient conditions},
+Phys. Lett. A \textbf{223} (1996), 1--8. \href{https://arxiv.org/pdf/quant-ph/9605038}{[text]}
+
+\bibitem{JP}
+N.~Johnston and E.~Patterson,
+\href{https://doi.org/10.1016/j.laa.2018.03.043}{The inverse eigenvalue problem for entanglement witnesses},
+Linear Algebra Appl. \textbf{550} (2018), 1--27. \href{https://arxiv.org/pdf/1708.05901}{[text]}
+
+\bibitem{Johnston2013}
+N.~Johnston,
+\href{https://doi.org/10.1103/PhysRevA.88.062330}{Separability from spectrum for qubit--qudit states},
+Phys. Rev. A \textbf{88} (2013), 062330. \href{https://arxiv.org/pdf/1309.2006}{[text]}
+
+\bibitem{KSW}
+D.~S.~Kaliuzhnyi-Verbovetskyi, I.~M.~Spitkovsky and H.~J.~Woerdeman,
+\href{https://doi.org/10.7153/oam-03-24}{Matrices with normal defect one},
+Oper. Matrices \textbf{3} (2009), 401--438. \href{https://files.ele-math.com/articles/oam-03-24.pdf}{[text]}
+
+\bibitem{KCKL}
+B.~Kraus, J.~I.~Cirac, S.~Karnas and M.~Lewenstein,
+\href{https://doi.org/10.1103/PhysRevA.61.062302}{Separability in \(2\times N\) composite quantum systems},
+Phys. Rev. A \textbf{61} (2000), 062302. \href{https://arxiv.org/pdf/quant-ph/9912010}{[text]}
+
+\bibitem{MKC}
+R.~E.~Moore, R.~B.~Kearfott and M.~J.~Cloud,
+\href{https://doi.org/10.1137/1.9780898717716}{Introduction to Interval Analysis},
+SIAM, Philadelphia, 2009.
+
+\bibitem{NGSM}
+A.~Narkawicz, J.~Garloff, A.~P.~Smith and C.~A.~Mu\~noz,
+\href{https://www.reliable-computing.org/reliable-computing-17-pp-034-039.pdf}{Bounding the range of a rational function over a box},
+Reliab. Comput. \textbf{17} (2012), 34--39.
+
+\bibitem{Par}
+K.~R.~Parthasarathy,
+\href{https://doi.org/10.1007/BF02829441}{On the maximal dimension of a completely entangled subspace for finite
+level quantum systems},
+Proc. Indian Acad. Sci. Math. Sci. \textbf{114} (2004), 365--374. \href{https://arxiv.org/pdf/quant-ph/0405077}{[text]}
+
+\bibitem{SH}
+A.~Solovyev and T.~C.~Hales,
+\href{https://doi.org/10.1007/978-3-642-38088-4_26}{Formal verification of nonlinear inequalities with Taylor interval
+approximations},
+NASA Formal Methods, Lecture Notes in Comput. Sci. \textbf{7871}
+(2013), 383--397. \href{https://arxiv.org/pdf/1301.1702}{[text]}
+
+\bibitem{SC}
+Z.~Song and L.~Chen,
+\href{https://doi.org/10.1103/7pnp-qgrq}{Extreme points of sets of absolutely separable and positive partial
+transpose states},
+Phys. Rev. A \textbf{112} (2025), 022409. \href{https://arxiv.org/pdf/2409.14347}{[text]}
+
+\bibitem{SCW}
+Z.~Song and L.~Chen,
+\href{https://doi.org/10.1063/5.0302887}{Spectral characterizations of entanglement witnesses},
+J. Math. Phys. \textbf{67} (2026), 072204. \href{https://arxiv.org/pdf/2508.11308}{[text]}
+
+\bibitem{VT}
+G.~Vidal and R.~Tarrach,
+\href{https://doi.org/10.1103/PhysRevA.59.141}{Robustness of entanglement},
+Phys. Rev. A \textbf{59} (1999), 141--155. \href{https://arxiv.org/pdf/quant-ph/9806094}{[text]}
+
+\bibitem{Wilkins}
+J.~E.~Wilkins, Jr.,
+\href{https://doi.org/10.1214/aoms/1177731243}{A note on skewness and kurtosis},
+Ann. Math. Statist. \textbf{15} (1944), 333--335.
+
+\bibitem{WS}
+H.~Wolkowicz and G.~P.~H.~Styan,
+\href{https://doi.org/10.1016/0024-3795(80)90258-X}{Bounds for eigenvalues using traces},
+Linear Algebra Appl. \textbf{29} (1980), 471--506. \href{https://www.math.uwaterloo.ca/~hwolkowi/henry/reports/bndseigs80.pdf}{[text]}
+
+\bibitem{Wor}
+S.~L.~Woronowicz,
+\href{https://doi.org/10.1016/0034-4877(76)90038-0}{Positive maps of low dimensional matrix algebras},
+Rep. Math. Phys. \textbf{10} (1976), 165--183.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
